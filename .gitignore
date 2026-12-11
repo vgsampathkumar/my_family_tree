@@ -1,0 +1,24 @@
+# Personal family data - never commit (photos, scans, raw JSON exports)
+/Sampath_Family_Private/
+
+# Local tool settings
+/.claude/
+
+# Node / Vite
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea/
