@@ -1,0 +1,135 @@
+import ELK from "elkjs/lib/elk.bundled.js";
+import type { Node, Edge as FlowEdge } from "@xyflow/react";
+import type { FamilyKnowledgeGraph } from "./graphTypes";
+
+const elk = new ELK();
+
+const PERSON_WIDTH = 190;
+const PERSON_HEIGHT = 64;
+const UNION_SIZE = 18;
+
+export interface BuiltGraph {
+  nodes: Node[];
+  edges: FlowEdge[];
+}
+
+export async function buildLayout(data: FamilyKnowledgeGraph): Promise<BuiltGraph> {
+  const elkNodes: { id: string; width: number; height: number }[] = [];
+  const elkEdges: { id: string; sources: string[]; targets: string[] }[] = [];
+
+  for (const id of Object.keys(data.people)) {
+    elkNodes.push({ id, width: PERSON_WIDTH, height: PERSON_HEIGHT });
+  }
+  for (const id of Object.keys(data.unions)) {
+    elkNodes.push({ id: `union:${id}`, width: UNION_SIZE, height: UNION_SIZE });
+  }
+
+  let edgeCounter = 0;
+  const seenPairs = new Set<string>();
+  function addElkEdge(source: string, target: string) {
+    const key = `${source}->${target}`;
+    if (seenPairs.has(key)) return;
+    seenPairs.add(key);
+    elkEdges.push({ id: `e${edgeCounter++}`, sources: [source], targets: [target] });
+  }
+
+  for (const [unionId, union] of Object.entries(data.unions)) {
+    const partners = union.partners ?? [union.husband, union.wife].filter(Boolean) as string[];
+    for (const p of partners) {
+      if (data.people[p]) addElkEdge(p, `union:${unionId}`);
+    }
+    for (const c of union.children ?? []) {
+      if (data.people[c]) addElkEdge(`union:${unionId}`, c);
+    }
+  }
+
+  // Handle child_of edges that have no union (single recorded parent).
+  for (const e of data.edges) {
+    if (e.type === "child_of" && !e.union && data.people[e.from] && data.people[e.to]) {
+      addElkEdge(e.to, e.from);
+    }
+  }
+
+  const elkGraph = {
+    id: "root",
+    layoutOptions: {
+      "elk.algorithm": "layered",
+      "elk.direction": "DOWN",
+      "elk.layered.spacing.nodeNodeBetweenLayers": "60",
+      "elk.spacing.nodeNode": "40",
+      "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
+    },
+    children: elkNodes,
+    edges: elkEdges,
+  };
+
+  const result = (await elk.layout(elkGraph as Parameters<typeof elk.layout>[0])) as {
+    children?: { id: string; x?: number; y?: number }[];
+  };
+
+  const nodes: Node[] = [];
+  const positioned = new Map<string, { x: number; y: number }>();
+  for (const child of result.children ?? []) {
+    positioned.set(child.id, { x: child.x ?? 0, y: child.y ?? 0 });
+  }
+
+  for (const [id, person] of Object.entries(data.people)) {
+    const pos = positioned.get(id) ?? { x: 0, y: 0 };
+    nodes.push({
+      id,
+      type: "person",
+      position: pos,
+      data: { person, gotra: person.gotra ? data.gotras[person.gotra] : undefined },
+    });
+  }
+  for (const [id, union] of Object.entries(data.unions)) {
+    const pos = positioned.get(`union:${id}`) ?? { x: 0, y: 0 };
+    nodes.push({
+      id: `union:${id}`,
+      type: "union",
+      position: pos,
+      data: { union },
+    });
+  }
+
+  const flowEdges: FlowEdge[] = [];
+  const crossFamilyUnions = new Set((data.crossFamilyMarriages ?? []).map((m) => m.union));
+
+  for (const [unionId, union] of Object.entries(data.unions)) {
+    const partners = union.partners ?? [union.husband, union.wife].filter(Boolean) as string[];
+    const isBridge = crossFamilyUnions.has(unionId);
+    for (const p of partners) {
+      if (!data.people[p]) continue;
+      flowEdges.push({
+        id: `spouse-${unionId}-${p}`,
+        source: p,
+        target: `union:${unionId}`,
+        type: "straight",
+        style: isBridge ? { stroke: "#c0392b", strokeDasharray: "6 3", strokeWidth: 2 } : { stroke: "#999" },
+      });
+    }
+    for (const c of union.children ?? []) {
+      if (!data.people[c]) continue;
+      flowEdges.push({
+        id: `child-${unionId}-${c}`,
+        source: `union:${unionId}`,
+        target: c,
+        type: "smoothstep",
+        style: { stroke: "#666" },
+      });
+    }
+  }
+  for (const e of data.edges) {
+    if (e.type === "child_of" && !e.union && data.people[e.from] && data.people[e.to]) {
+      flowEdges.push({
+        id: `direct-${e.to}-${e.from}`,
+        source: e.to,
+        target: e.from,
+        type: "smoothstep",
+        style: { stroke: "#666" },
+      });
+    }
+  }
+
+  return { nodes, edges: flowEdges };
+}
