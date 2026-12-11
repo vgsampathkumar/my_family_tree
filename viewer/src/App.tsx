@@ -8,6 +8,7 @@ import { UnionNode } from "./nodes/UnionNode";
 import { FileLoader } from "./FileLoader";
 import { Sidebar } from "./Sidebar";
 import { DetailsPanel } from "./DetailsPanel";
+import { ExportControls } from "./ExportControls";
 
 const nodeTypes = { person: PersonNode, union: UnionNode };
 
@@ -98,6 +99,7 @@ export default function App() {
           <Background />
           <Controls />
           <MiniMap />
+          <ExportControls title={data.title ?? "Family Tree"} gotras={data.gotras} />
         </ReactFlow>
         <DetailsPanel
           selection={selection}
