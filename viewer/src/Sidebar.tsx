@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Gotra } from "./graphTypes";
 
 export function Sidebar({
@@ -6,6 +7,7 @@ export function Sidebar({
   gotras,
   activeGotras,
   onToggleGotra,
+  onAddGotra,
   matchCount,
 }: {
   search: string;
@@ -13,8 +15,22 @@ export function Sidebar({
   gotras: Record<string, Gotra>;
   activeGotras: Set<string>;
   onToggleGotra: (id: string) => void;
+  onAddGotra: (name: string, tamil: string | undefined, color: string) => void;
   matchCount: number;
 }) {
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+  const [tamil, setTamil] = useState("");
+  const [color, setColor] = useState("#2a78d6");
+
+  function submit() {
+    if (!name.trim()) return;
+    onAddGotra(name.trim(), tamil.trim() || undefined, color);
+    setName("");
+    setTamil("");
+    setAdding(false);
+  }
+
   return (
     <div
       style={{
@@ -49,6 +65,32 @@ export function Sidebar({
             </label>
           ))}
         </div>
+        {!adding && (
+          <button style={{ marginTop: 6, fontSize: 12 }} onClick={() => setAdding(true)}>
+            + Add gothram
+          </button>
+        )}
+        {adding && (
+          <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 4 }}>
+            <input type="text" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} style={{ padding: 4, fontSize: 12 }} />
+            <input
+              type="text"
+              placeholder="Tamil label (optional)"
+              value={tamil}
+              onChange={(e) => setTamil(e.target.value)}
+              style={{ padding: 4, fontSize: 12 }}
+            />
+            <input type="color" value={color} onChange={(e) => setColor(e.target.value)} style={{ width: "100%" }} />
+            <div style={{ display: "flex", gap: 6 }}>
+              <button style={{ fontSize: 12 }} onClick={() => setAdding(false)}>
+                Cancel
+              </button>
+              <button style={{ fontSize: 12 }} onClick={submit} disabled={!name.trim()}>
+                Add
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

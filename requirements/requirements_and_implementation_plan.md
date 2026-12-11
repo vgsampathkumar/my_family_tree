@@ -29,8 +29,11 @@
 * **FR-4 Search & Filter:**
   * Instant search by English name, Tamil label, or alias.
   * Filter/highlight by gothram or branch.
-* **FR-5 Read-Only Details Panel:** Clicking a person shows all their fields (notes, village, kuladeivam, verification status) in a side panel. No in-app editing in this phase — edits happen by hand-editing the JSON and re-running validation.
+* **FR-5 Editable Details Panel:** Clicking a person shows an editable form for their core fields (name, gender, gothram, uncertain/deceased flags, aka, aliases, notes), plus any other unmodeled fields read-only underneath so nothing is silently dropped. Edits apply instantly (no separate Save-the-form step) and the JSON file itself is still the ultimate save target — see FR-9.
 * **FR-6 Print/Export:** Export the current view as PNG or PDF suitable for printing/sharing with family at a reunion.
+* **FR-7 Interactive Tree Builder:** Quick-add actions on the selected person — "+ Add Spouse", "+ Add Child", "+ Add Parents", "Link to Existing Person" — so a tree can be drawn/extended directly in the UI, not only imported. Linking two people whose gothram/branch differ auto-tags the union as a cross-family marriage, reusing the existing bridge-edge styling. Includes Delete Person with cascading cleanup of now-empty unions/edges.
+* **FR-8 Blank-Tree Bootstrap:** A "Start a new blank tree" entry point alongside JSON load, a first-person prompt on an empty canvas, and in-app creation of custom gothrams (name, Tamil label, color) — so a tree can be built from nothing, not just edited from an existing file.
+* **FR-9 Local Persistence:** Edits are saved back to disk without a backend. Where the browser supports the File System Access API (Chrome/Edge), a "Save" button writes directly back to the opened file. Elsewhere, an "Export updated JSON" download button is the fallback — same anchor-download pattern already used for PNG/PDF export.
 
 ## 3. Non-Functional Requirements
 
@@ -58,12 +61,21 @@
 * Add PNG/PDF export of the current viewport or full laid-out tree, with a gothram legend and title header, for printing at family gatherings.
 * Optional: subtree collapse/expand and focus mode (ancestors/descendants of a selected person) if the full graph gets visually crowded.
 
-Everything beyond this (accounts, multi-user editing, handwriting digitization AI, cloud hosting costs, RBAC) is deferred — see below.
+### Phase 3: Interactive Tree Builder
+* Pure-function mutation layer (`graphReducer.ts`) behind a `useReducer`, covering add spouse/child/parents, link-existing-person, field edits, delete-with-cascade, and custom-gothram creation. New ids use a `local-*` prefix so they can never collide with real hand-authored ids.
+* Blank-tree bootstrap (`createBlankGraph`) and a first-person prompt on an empty canvas.
+* Quick-add actions and an editable form live in the selected person's Details panel (not a node hover toolbar — this is a single-user, non-time-pressured tool, and the panel stays legible at any zoom level, unlike a toolbar on a node that can shrink to near-invisible on a large graph).
+* Linking two existing people as spouses auto-tags the union in `crossFamilyMarriages` when their gothram/branch differ, so the existing dashed-bridge styling picks it up with no extra step.
+* Structural edits (add/link/delete) re-run the full ELK layout; plain field edits (typing in a text box) do not, since they don't change graph topology.
+* Local persistence via the File System Access API with an automatic fallback to a plain JSON download on browsers that lack it (Firefox/Safari) — see FR-9.
+* A dev-only integrity check (`graphIntegrity.ts`, a trimmed browser-safe subset of `scripts/validate-graph.mjs`'s checks) runs after every mutation and warns to the console if it ever finds a dangling reference — a safety net for reducer bugs, not a user-facing validator.
+
+Everything beyond this (accounts, *collaborative* multi-user editing, handwriting digitization AI, cloud hosting costs, RBAC) is deferred — see below. (Single-user in-app editing is now in scope as of Phase 3; it's specifically simultaneous/multi-person collaborative editing that remains deferred.)
 
 ---
 
 ## Appendix: Future Vision (deferred)
 
-The original plan considered growing this into a full multi-tenant SaaS: email/OAuth login, per-user workspaces with Owner/Editor/Viewer roles, a PostgreSQL + Row-Level-Security backend, a Vision-LLM pipeline to digitize handwritten charts with a human-in-the-loop review UI, multi-user collaboration with living-person privacy masking, and eventually an opt-in cross-tree discovery directory for other families — scaling from $0/mo to $25–60+/mo as adoption grew.
+The original plan considered growing this into a full multi-tenant SaaS: email/OAuth login, per-user workspaces with Owner/Editor/Viewer roles, a PostgreSQL + Row-Level-Security backend, a Vision-LLM pipeline to digitize handwritten charts with a human-in-the-loop review UI, *collaborative* multi-user editing (several people editing the same tree at once, with living-person privacy masking), and eventually an opt-in cross-tree discovery directory for other families — scaling from $0/mo to $25–60+/mo as adoption grew.
 
 None of that is needed to solve the actual problem (a clean personal chart of your own family's gothrams). If this project later needs to be shared with extended family for collaborative editing, or if digitizing new handwritten charts becomes a recurring need, revisit this appendix — the data model (`gotras` / `trees` / people-union-edge graph) in the canonical JSON is already compatible with that future without needing a rewrite.

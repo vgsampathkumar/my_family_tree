@@ -1,35 +1,80 @@
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useState, useCallback, useReducer, useRef, useEffect } from "react";
 import { ReactFlow, Background, Controls, MiniMap, type Node } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import type { FamilyKnowledgeGraph, Person, Union } from "./graphTypes";
+import type { FamilyKnowledgeGraph, Person } from "./graphTypes";
 import { buildLayout, type BuiltGraph } from "./layout";
 import { PersonNode } from "./nodes/PersonNode";
 import { UnionNode } from "./nodes/UnionNode";
-import { FileLoader } from "./FileLoader";
+import { FileLoader, type FileSystemFileHandleLike } from "./FileLoader";
 import { Sidebar } from "./Sidebar";
 import { DetailsPanel } from "./DetailsPanel";
 import { ExportControls } from "./ExportControls";
+import { PersonFormModal } from "./PersonFormModal";
+import { graphReducer, STRUCTURAL_ACTION_TYPES, type GraphAction } from "./graphReducer";
+import { findIntegrityIssues } from "./graphIntegrity";
+import { searchPeople } from "./peopleSearch";
 
 const nodeTypes = { person: PersonNode, union: UnionNode };
 
-type Selection = { kind: "person"; data: Person } | { kind: "union"; data: Union } | null;
+type Selection = { kind: "person"; id: string } | { kind: "union"; id: string } | null;
 
 export default function App() {
-  const [data, setData] = useState<FamilyKnowledgeGraph | null>(null);
+  const [data, rawDispatch] = useReducer(graphReducer, null);
+  const [fileHandle, setFileHandle] = useState<FileSystemFileHandleLike | null>(null);
   const [graph, setGraph] = useState<BuiltGraph | null>(null);
   const [loading, setLoading] = useState(false);
+  const [relayouting, setRelayouting] = useState(false);
   const [search, setSearch] = useState("");
   const [activeGotras, setActiveGotras] = useState<Set<string>>(new Set());
   const [selection, setSelection] = useState<Selection>(null);
+  const [addingFirstPerson, setAddingFirstPerson] = useState(false);
 
-  const handleLoad = useCallback(async (loaded: FamilyKnowledgeGraph) => {
-    setLoading(true);
-    setData(loaded);
-    setActiveGotras(new Set(Object.keys(loaded.gotras)));
-    const built = await buildLayout(loaded);
-    setGraph(built);
-    setLoading(false);
+  const lastActionTypeRef = useRef<GraphAction["type"] | null>(null);
+  const dispatch = useCallback((action: GraphAction) => {
+    lastActionTypeRef.current = action.type;
+    rawDispatch(action);
   }, []);
+
+  useEffect(() => {
+    if (!data) {
+      setGraph(null);
+      return;
+    }
+    if (import.meta.env.DEV) {
+      const issues = findIntegrityIssues(data);
+      if (issues.length > 0) console.warn("[graph integrity]", issues);
+    }
+    setActiveGotras((prev) => {
+      const next = new Set(prev);
+      for (const id of Object.keys(data.gotras)) next.add(id);
+      return next;
+    });
+    if (!lastActionTypeRef.current || STRUCTURAL_ACTION_TYPES.has(lastActionTypeRef.current)) {
+      setRelayouting(true);
+      buildLayout(data).then((built) => {
+        setGraph(built);
+        setRelayouting(false);
+        setLoading(false);
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
+
+  const handleLoad = useCallback((loaded: FamilyKnowledgeGraph, handle: FileSystemFileHandleLike | null) => {
+    setLoading(true);
+    setFileHandle(handle);
+    setSelection(null);
+    setActiveGotras(new Set(Object.keys(loaded.gotras)));
+    dispatch({ type: "LOAD", data: loaded });
+  }, [dispatch]);
+
+  const handleNew = useCallback(() => {
+    setLoading(true);
+    setFileHandle(null);
+    setSelection(null);
+    setActiveGotras(new Set());
+    dispatch({ type: "NEW_BLANK" });
+  }, [dispatch]);
 
   const toggleGotra = useCallback((id: string) => {
     setActiveGotras((prev) => {
@@ -42,13 +87,7 @@ export default function App() {
 
   const matchingIds = useMemo(() => {
     if (!data || !search.trim()) return null;
-    const q = search.trim().toLowerCase();
-    const ids = new Set<string>();
-    for (const [id, p] of Object.entries(data.people)) {
-      const haystack = [p.name, p.aka, ...(p.aliases ?? [])].filter(Boolean).join(" ").toLowerCase();
-      if (haystack.includes(q)) ids.add(id);
-    }
-    return ids;
+    return new Set(searchPeople(data.people, search));
   }, [data, search]);
 
   const styledNodes: Node[] = useMemo(() => {
@@ -64,12 +103,21 @@ export default function App() {
   }, [graph, activeGotras, matchingIds]);
 
   if (!data) {
-    return <FileLoader onLoad={handleLoad} />;
+    return <FileLoader onLoad={handleLoad} onNew={handleNew} />;
   }
 
-  if (loading || !graph) {
+  if (loading && !graph) {
     return <div style={{ padding: 40 }}>Laying out {Object.keys(data.people).length} people…</div>;
   }
+
+  const isEmpty = Object.keys(data.people).length === 0;
+  const selectedPerson = selection?.kind === "person" ? data.people[selection.id] : null;
+  const selectedUnion = selection?.kind === "union" ? data.unions[selection.id] : null;
+  const panelSelection = selectedPerson
+    ? ({ kind: "person", data: selectedPerson } as const)
+    : selectedUnion
+      ? ({ kind: "union", data: selectedUnion } as const)
+      : null;
 
   return (
     <div style={{ display: "flex", height: "100vh" }}>
@@ -79,35 +127,69 @@ export default function App() {
         gotras={data.gotras}
         activeGotras={activeGotras}
         onToggleGotra={toggleGotra}
+        onAddGotra={(name, tamil, color) => dispatch({ type: "ADD_GOTRA", name, tamil, color })}
         matchCount={matchingIds?.size ?? 0}
       />
       <div style={{ position: "relative", flex: 1 }}>
+        {relayouting && (
+          <div style={{ position: "absolute", top: 10, right: 10, zIndex: 6, background: "#333", color: "#fff", padding: "4px 10px", borderRadius: 4, fontSize: 12 }}>
+            Updating layout…
+          </div>
+        )}
+        {isEmpty && !addingFirstPerson && (
+          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 4 }}>
+            <button onClick={() => setAddingFirstPerson(true)}>+ Add the first person</button>
+          </div>
+        )}
+        {addingFirstPerson && (
+          <PersonFormModal
+            title="Add the first person"
+            gotras={data.gotras}
+            onCancel={() => setAddingFirstPerson(false)}
+            onSubmit={(person) => {
+              dispatch({ type: "ADD_PERSON", person });
+              setAddingFirstPerson(false);
+            }}
+          />
+        )}
         <ReactFlow
           nodes={styledNodes}
-          edges={graph.edges}
+          edges={graph?.edges ?? []}
           nodeTypes={nodeTypes}
           fitView
           minZoom={0.02}
           onNodeClick={(_, node) => {
             if (node.type === "person") {
-              setSelection({ kind: "person", data: (node.data as { person: Person }).person });
+              setSelection({ kind: "person", id: node.id });
             } else if (node.type === "union") {
-              setSelection({ kind: "union", data: (node.data as { union: Union }).union });
+              setSelection({ kind: "union", id: node.id.slice("union:".length) });
             }
           }}
         >
           <Background />
           <Controls />
           <MiniMap />
-          <ExportControls title={data.title ?? "Family Tree"} gotras={data.gotras} />
+          <ExportControls title={data.title ?? "Family Tree"} gotras={data.gotras} data={data} fileHandle={fileHandle} />
         </ReactFlow>
-        <DetailsPanel
-          selection={selection}
-          gotra={
-            selection?.kind === "person" && selection.data.gotra ? data.gotras[selection.data.gotra] : undefined
-          }
-          onClose={() => setSelection(null)}
-        />
+        {panelSelection && (
+          <DetailsPanel
+            data={data}
+            selection={panelSelection}
+            gotra={selectedPerson?.gotra ? data.gotras[selectedPerson.gotra] : undefined}
+            onClose={() => setSelection(null)}
+            onSelectPerson={(id) => setSelection({ kind: "person", id })}
+            onUpdatePerson={(id, patch) => dispatch({ type: "UPDATE_PERSON", id, patch })}
+            onUpdateUnion={(id, patch) => dispatch({ type: "UPDATE_UNION", id, patch })}
+            onAddSpouse={(personId, newPerson) => dispatch({ type: "ADD_SPOUSE", personId, newPerson })}
+            onAddChild={(unionId, newPerson) => dispatch({ type: "ADD_CHILD", unionId, newPerson })}
+            onAddParents={(personId, father, mother) => dispatch({ type: "ADD_PARENTS", personId, father, mother })}
+            onLinkExisting={(personId, otherId, relation) => dispatch({ type: "LINK_EXISTING", personId, otherId, relation })}
+            onDeletePerson={(id) => {
+              dispatch({ type: "DELETE_PERSON", id });
+              setSelection(null);
+            }}
+          />
+        )}
       </div>
     </div>
   );

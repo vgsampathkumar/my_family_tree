@@ -2,7 +2,8 @@ import { useState } from "react";
 import { getNodesBounds, getViewportForBounds, useReactFlow, type Node } from "@xyflow/react";
 import { toPng } from "html-to-image";
 import jsPDF from "jspdf";
-import type { Gotra } from "./graphTypes";
+import type { FamilyKnowledgeGraph, Gotra } from "./graphTypes";
+import type { FileSystemFileHandleLike } from "./FileLoader";
 
 const IMAGE_WIDTH = 2400;
 const IMAGE_HEIGHT = 1600;
@@ -73,10 +74,55 @@ async function renderComposedCanvas(
   return canvas;
 }
 
-export function ExportControls({ title, gotras }: { title: string; gotras: Record<string, Gotra> }) {
+export function ExportControls({
+  title,
+  gotras,
+  data,
+  fileHandle,
+}: {
+  title: string;
+  gotras: Record<string, Gotra>;
+  data: FamilyKnowledgeGraph;
+  fileHandle: FileSystemFileHandleLike | null;
+}) {
   const { getNodes } = useReactFlow();
-  const [busy, setBusy] = useState<"png" | "pdf" | null>(null);
+  const [busy, setBusy] = useState<"png" | "pdf" | "save" | "json" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  async function saveToFile() {
+    if (!fileHandle) return;
+    setBusy("save");
+    setError(null);
+    try {
+      const writable = await fileHandle.createWritable();
+      await writable.write(JSON.stringify(data, null, 2));
+      await writable.close();
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Save failed");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function exportJson() {
+    setBusy("json");
+    setError(null);
+    try {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const link = document.createElement("a");
+      link.download = `${title.replace(/[^a-z0-9]+/gi, "_")}.json`;
+      link.href = URL.createObjectURL(blob);
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Export failed");
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function exportPng() {
     setBusy("png");
@@ -113,6 +159,15 @@ export function ExportControls({ title, gotras }: { title: string; gotras: Recor
   return (
     <div style={{ position: "absolute", top: 10, left: 10, display: "flex", gap: 8, flexDirection: "column", zIndex: 5 }}>
       <div style={{ display: "flex", gap: 8 }}>
+        {fileHandle ? (
+          <button onClick={saveToFile} disabled={busy !== null}>
+            {busy === "save" ? "Saving…" : saved ? "Saved ✓" : "Save"}
+          </button>
+        ) : (
+          <button onClick={exportJson} disabled={busy !== null}>
+            {busy === "json" ? "Exporting…" : "Export updated JSON"}
+          </button>
+        )}
         <button onClick={exportPng} disabled={busy !== null}>
           {busy === "png" ? "Exporting…" : "Export PNG"}
         </button>

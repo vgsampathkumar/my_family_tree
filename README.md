@@ -13,6 +13,7 @@ See [`requirements/requirements_and_implementation_plan.md`](requirements/requir
 | Phase 0 — Data reconciliation & validation | `phase-0-data-reconciliation` | See [docs/phase-0-data-reconciliation.md](docs/phase-0-data-reconciliation.md) |
 | Phase 1 — Static viewer MVP | `phase-1-viewer-mvp` | See [docs/phase-1-viewer-mvp.md](docs/phase-1-viewer-mvp.md) |
 | Phase 2 — Print/export polish | `phase-2-print-export` | See [docs/phase-2-print-export.md](docs/phase-2-print-export.md) |
+| Phase 3 — Interactive tree builder | `phase-3-interactive-builder` | See [docs/phase-3-interactive-builder.md](docs/phase-3-interactive-builder.md) |
 
 ## Privacy
 
@@ -30,7 +31,7 @@ npm install
 npm run dev
 ```
 
-Then open the app in your browser and use **Load family graph JSON** to pick your local (gitignored) data file. Nothing is uploaded anywhere — the file is read and parsed in-browser.
+Then open the app in your browser and either open your local (gitignored) data file, or start a new blank tree and build one from scratch using the "+ Add Spouse / + Add Child / + Add Parents / Link to Existing Person" actions on the selected person. Nothing is uploaded anywhere — the file is read (and, in Chrome/Edge, saved back) entirely in your browser. On browsers without the File System Access API, use "Export updated JSON" to download your edits instead.
 
 ## Validating your data
 

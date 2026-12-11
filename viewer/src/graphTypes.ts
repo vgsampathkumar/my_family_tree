@@ -50,6 +50,19 @@ export interface Edge {
   union?: string;
 }
 
+// Explicit (non-indexed) shape for creating a new person via the UI forms.
+// Deliberately NOT `Omit<Person, "id">`: Person's `[key: string]: unknown`
+// index signature makes `keyof Person` collapse to `string`, which silently
+// degrades `Omit<Person, "id">` to just the index signature (losing the
+// required `name` field and all other named props).
+export interface NewPersonInput {
+  name: string;
+  gender?: string;
+  gotra?: string;
+  uncertain?: boolean;
+  deceased?: boolean;
+}
+
 export interface CrossFamilyMarriage {
   union: string;
   partners: string[];
