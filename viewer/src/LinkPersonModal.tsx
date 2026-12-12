@@ -29,17 +29,19 @@ export type LinkRelation = "spouse" | "parent" | "child";
 export function LinkPersonModal({
   data,
   excludePersonId,
+  lockedRelation,
   onConfirm,
   onCancel,
 }: {
   data: FamilyKnowledgeGraph;
   excludePersonId: string;
+  lockedRelation?: LinkRelation;
   onConfirm: (otherId: string, relation: LinkRelation) => void;
   onCancel: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [relation, setRelation] = useState<LinkRelation>("spouse");
+  const [relation, setRelation] = useState<LinkRelation>(lockedRelation ?? "spouse");
 
   const results = useMemo(() => {
     const ids = searchPeople(data.people, query).filter((id) => id !== excludePersonId);
@@ -87,14 +89,16 @@ export function LinkPersonModal({
             );
           })}
         </div>
-        <label style={{ fontSize: 12, fontWeight: 600 }}>
-          Relationship
-          <select value={relation} onChange={(e) => setRelation(e.target.value as LinkRelation)} style={{ width: "100%", padding: 6, marginTop: 2 }}>
-            <option value="spouse">Spouse of selected person</option>
-            <option value="parent">Selected person is the parent</option>
-            <option value="child">Selected person is the child</option>
-          </select>
-        </label>
+        {!lockedRelation && (
+          <label style={{ fontSize: 12, fontWeight: 600 }}>
+            Relationship
+            <select value={relation} onChange={(e) => setRelation(e.target.value as LinkRelation)} style={{ width: "100%", padding: 6, marginTop: 2 }}>
+              <option value="spouse">Spouse of selected person</option>
+              <option value="parent">Selected person is the parent</option>
+              <option value="child">Selected person is the child</option>
+            </select>
+          </label>
+        )}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8 }}>
           <button onClick={onCancel}>Cancel</button>
           <button disabled={!selectedId} onClick={() => selectedId && onConfirm(selectedId, relation)}>

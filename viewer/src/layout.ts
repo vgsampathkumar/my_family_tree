@@ -74,7 +74,7 @@ export async function buildLayout(data: FamilyKnowledgeGraph): Promise<BuiltGrap
   }
 
   for (const [id, person] of Object.entries(data.people)) {
-    const pos = positioned.get(id) ?? { x: 0, y: 0 };
+    const pos = data.layoutOverrides?.[id] ?? positioned.get(id) ?? { x: 0, y: 0 };
     nodes.push({
       id,
       type: "person",
@@ -83,9 +83,10 @@ export async function buildLayout(data: FamilyKnowledgeGraph): Promise<BuiltGrap
     });
   }
   for (const [id, union] of Object.entries(data.unions)) {
-    const pos = positioned.get(`union:${id}`) ?? { x: 0, y: 0 };
+    const unionNodeId = `union:${id}`;
+    const pos = data.layoutOverrides?.[unionNodeId] ?? positioned.get(unionNodeId) ?? { x: 0, y: 0 };
     nodes.push({
-      id: `union:${id}`,
+      id: unionNodeId,
       type: "union",
       position: pos,
       data: { union },
@@ -106,16 +107,19 @@ export async function buildLayout(data: FamilyKnowledgeGraph): Promise<BuiltGrap
         target: `union:${unionId}`,
         type: "straight",
         style: isBridge ? { stroke: "#c0392b", strokeDasharray: "6 3", strokeWidth: 2 } : { stroke: "#999" },
+        data: { union: unionId, personId: p },
       });
     }
     for (const c of union.children ?? []) {
       if (!data.people[c]) continue;
+      const adopted = data.edges.some((e) => e.union === unionId && e.from === c && e.adopted);
       flowEdges.push({
         id: `child-${unionId}-${c}`,
         source: `union:${unionId}`,
         target: c,
         type: "smoothstep",
-        style: { stroke: "#666" },
+        style: adopted ? { stroke: "#666", strokeDasharray: "2 3" } : { stroke: "#666" },
+        data: { union: unionId, personId: c },
       });
     }
   }
@@ -126,7 +130,8 @@ export async function buildLayout(data: FamilyKnowledgeGraph): Promise<BuiltGrap
         source: e.to,
         target: e.from,
         type: "smoothstep",
-        style: { stroke: "#666" },
+        style: e.adopted ? { stroke: "#666", strokeDasharray: "2 3" } : { stroke: "#666" },
+        data: { personId: e.from },
       });
     }
   }
