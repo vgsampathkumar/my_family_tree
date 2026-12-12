@@ -175,8 +175,8 @@ export function ExportControls({
   }
 
   return (
-    <div style={{ position: "absolute", top: 10, left: 10, display: "flex", gap: 8, flexDirection: "column", zIndex: 5 }}>
-      <div style={{ display: "flex", gap: 8 }}>
+    <div style={{ display: "flex", gap: 8, flexDirection: "column" }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {fileHandle ? (
           <button onClick={saveToFile} disabled={busy !== null}>
             {busy === "save" ? "Saving…" : saved ? "Saved ✓" : "Save"}

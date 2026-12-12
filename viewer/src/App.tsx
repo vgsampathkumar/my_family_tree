@@ -1,8 +1,8 @@
 import { useMemo, useState, useCallback, useReducer, useRef, useEffect } from "react";
-import { ReactFlow, Background, Controls, MiniMap, type Node, type NodeChangeset } from "@xyflow/react";
+import { ReactFlow, ReactFlowProvider, Background, Controls, MiniMap, MarkerType, type Node, type NodeChangeset } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import type { FamilyKnowledgeGraph, Person, Edge } from "./graphTypes";
-import { buildLayout, type BuiltGraph } from "./layout";
+import type { FamilyKnowledgeGraph, Person, Edge, LayoutMode } from "./graphTypes";
+import { buildLayout, type BuiltGraph, PERSON_WIDTH, PERSON_HEIGHT, UNION_SIZE } from "./layout";
 import { PersonNode } from "./nodes/PersonNode";
 import { UnionNode } from "./nodes/UnionNode";
 import { FileLoader, type FileSystemFileHandleLike } from "./FileLoader";
@@ -10,6 +10,11 @@ import { Sidebar } from "./Sidebar";
 import { DetailsPanel } from "./DetailsPanel";
 import { ExportControls } from "./ExportControls";
 import { PersonFormModal } from "./PersonFormModal";
+import { ConnectPeopleModal } from "./ConnectPeopleModal";
+import { StyleSettingsPanel } from "./StyleSettingsPanel";
+import { RelationshipFinderPanel } from "./RelationshipFinderPanel";
+import { HelpPanel } from "./HelpPanel";
+import { Toolbar } from "./Toolbar";
 import { graphReducer, STRUCTURAL_ACTION_TYPES, type GraphAction, type EdgeMatch } from "./graphReducer";
 import { findIntegrityIssues } from "./graphIntegrity";
 import { searchPeople } from "./peopleSearch";
@@ -22,6 +27,12 @@ type Selection =
   | { kind: "edge"; match: EdgeMatch }
   | null;
 
+type Align = "left" | "center" | "right" | "top" | "middle" | "bottom";
+
+function nodeDims(n: Node): { w: number; h: number } {
+  return n.type === "union" ? { w: UNION_SIZE, h: UNION_SIZE } : { w: PERSON_WIDTH, h: PERSON_HEIGHT };
+}
+
 export default function App() {
   const [data, rawDispatch] = useReducer(graphReducer, null);
   const [fileHandle, setFileHandle] = useState<FileSystemFileHandleLike | null>(null);
@@ -32,6 +43,11 @@ export default function App() {
   const [activeGotras, setActiveGotras] = useState<Set<string>>(new Set());
   const [selection, setSelection] = useState<Selection>(null);
   const [addingFirstPerson, setAddingFirstPerson] = useState(false);
+  const [addingPerson, setAddingPerson] = useState(false);
+  const [connectingPeople, setConnectingPeople] = useState(false);
+  const [showStylePanel, setShowStylePanel] = useState(false);
+  const [showRelationshipFinder, setShowRelationshipFinder] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
 
   const lastActionTypeRef = useRef<GraphAction["type"] | null>(null);
   const dispatch = useCallback((action: GraphAction) => {
@@ -77,6 +93,7 @@ export default function App() {
     setFileHandle(null);
     setSelection(null);
     setActiveGotras(new Set());
+    setShowHelp(true);
     dispatch({ type: "NEW_BLANK" });
   }, [dispatch]);
 
@@ -89,9 +106,9 @@ export default function App() {
     });
   }, []);
 
-  // Applies live drag positions to the rendered nodes immediately; the
-  // graph/JSON itself is only updated (via SET_POSITION) on drag-stop, see
-  // onNodeDragStop below -- so dragging doesn't spam the reducer/relayout.
+  // Applies live drag/selection changes to the rendered nodes immediately;
+  // the graph/JSON itself is only updated (via SET_POSITION) on drag-stop,
+  // see onNodeDragStop below -- so dragging doesn't spam the reducer/relayout.
   const onNodesChange = useCallback((changes: NodeChangeset<Node>) => {
     setGraph((g) => (g ? { ...g, nodes: changes.applyTo(g.nodes) } : g));
   }, []);
@@ -103,15 +120,69 @@ export default function App() {
 
   const styledNodes: Node[] = useMemo(() => {
     if (!graph) return [];
+    const styleSettings = data?.styleSettings;
     return graph.nodes.map((n) => {
       if (n.type !== "person") return n;
       const person = (n.data as { person: Person }).person;
       const gotraOk = !person.gotra || activeGotras.size === 0 || activeGotras.has(person.gotra);
       const searchOk = !matchingIds || matchingIds.has(n.id);
       const dim = !gotraOk || !searchOk;
-      return { ...n, style: { ...n.style, opacity: dim ? 0.15 : 1 } };
+      return {
+        ...n,
+        style: { ...n.style, opacity: dim ? 0.15 : 1 },
+        data: { ...n.data, styleSettings },
+      };
     });
-  }, [graph, activeGotras, matchingIds]);
+  }, [graph, activeGotras, matchingIds, data?.styleSettings]);
+
+  const styledEdges = useMemo(() => {
+    if (!graph) return [];
+    const s = data?.styleSettings;
+    const marker =
+      s?.edgeArrow === "arrow"
+        ? { type: MarkerType.Arrow }
+        : s?.edgeArrow === "arrowclosed"
+          ? { type: MarkerType.ArrowClosed }
+          : undefined;
+    return graph.edges.map((e) => {
+      // Bridge (cross-family) and adopted edges carry semantic color/dash
+      // info already baked in by layout.ts -- a global edgeColor override
+      // only applies to plain edges, so the meaningful indicators stay visible.
+      const isSemantic = e.style && (e.style as { stroke?: string }).stroke === "#c0392b";
+      const style = isSemantic || !s?.edgeColor ? e.style : { ...e.style, stroke: s.edgeColor };
+      return { ...e, style, markerEnd: marker };
+    });
+  }, [graph, data?.styleSettings]);
+
+  const selectedNodeIds = useMemo(() => (graph ? graph.nodes.filter((n) => n.selected).map((n) => n.id) : []), [graph]);
+
+  const handleAlign = useCallback(
+    (align: Align) => {
+      if (!graph || selectedNodeIds.length < 2) return;
+      const nodes = graph.nodes.filter((n) => selectedNodeIds.includes(n.id));
+      let target: number;
+      if (align === "left") target = Math.min(...nodes.map((n) => n.position.x));
+      else if (align === "right") target = Math.max(...nodes.map((n) => n.position.x + nodeDims(n).w));
+      else if (align === "top") target = Math.min(...nodes.map((n) => n.position.y));
+      else if (align === "bottom") target = Math.max(...nodes.map((n) => n.position.y + nodeDims(n).h));
+      else if (align === "center") target = nodes.reduce((sum, n) => sum + n.position.x + nodeDims(n).w / 2, 0) / nodes.length;
+      else target = nodes.reduce((sum, n) => sum + n.position.y + nodeDims(n).h / 2, 0) / nodes.length;
+
+      const positions: Record<string, { x: number; y: number }> = {};
+      for (const n of nodes) {
+        const { w, h } = nodeDims(n);
+        if (align === "left") positions[n.id] = { x: target, y: n.position.y };
+        else if (align === "right") positions[n.id] = { x: target - w, y: n.position.y };
+        else if (align === "center") positions[n.id] = { x: target - w / 2, y: n.position.y };
+        else if (align === "top") positions[n.id] = { x: n.position.x, y: target };
+        else if (align === "bottom") positions[n.id] = { x: n.position.x, y: target - h };
+        else positions[n.id] = { x: n.position.x, y: target - h / 2 };
+      }
+      setGraph((g) => (g ? { ...g, nodes: g.nodes.map((n) => (positions[n.id] ? { ...n, position: positions[n.id] } : n)) } : g));
+      dispatch({ type: "SET_POSITIONS", positions });
+    },
+    [graph, selectedNodeIds, dispatch]
+  );
 
   if (!data) {
     return <FileLoader onLoad={handleLoad} onNew={handleNew} />;
@@ -152,6 +223,7 @@ export default function App() {
         matchCount={matchingIds?.size ?? 0}
       />
       <div style={{ position: "relative", flex: 1 }}>
+      <ReactFlowProvider>
         {relayouting && (
           <div style={{ position: "absolute", top: 10, right: 10, zIndex: 6, background: "#333", color: "#fff", padding: "4px 10px", borderRadius: 4, fontSize: 12 }}>
             Updating layout…
@@ -173,12 +245,63 @@ export default function App() {
             }}
           />
         )}
+        {addingPerson && (
+          <PersonFormModal
+            title="Add a new person"
+            gotras={data.gotras}
+            onCancel={() => setAddingPerson(false)}
+            onSubmit={(person) => {
+              dispatch({ type: "ADD_PERSON", person });
+              setAddingPerson(false);
+            }}
+          />
+        )}
+        {connectingPeople && (
+          <ConnectPeopleModal
+            data={data}
+            onCancel={() => setConnectingPeople(false)}
+            onConfirm={(personId, otherId, relation) => {
+              dispatch({ type: "LINK_EXISTING", personId, otherId, relation });
+              setConnectingPeople(false);
+            }}
+          />
+        )}
+        {showRelationshipFinder && <RelationshipFinderPanel data={data} onClose={() => setShowRelationshipFinder(false)} />}
+        {showHelp && <HelpPanel onClose={() => setShowHelp(false)} />}
+        <div style={{ position: "absolute", top: 10, left: 10, zIndex: 5, display: "flex", flexDirection: "column", gap: 8 }}>
+          <Toolbar
+            layoutMode={(data.layoutMode ?? "vertical") as LayoutMode}
+            onLayoutModeChange={(mode) => dispatch({ type: "SET_LAYOUT_MODE", mode })}
+            onAddPerson={() => setAddingPerson(true)}
+            onConnectPeople={() => setConnectingPeople(true)}
+            onToggleStyle={() => setShowStylePanel((v) => !v)}
+            onOpenRelationshipFinder={() => setShowRelationshipFinder(true)}
+            onOpenHelp={() => setShowHelp(true)}
+            selectedCount={selectedNodeIds.length}
+            onAlign={handleAlign}
+          />
+          <ExportControls
+            title={data.title ?? "Family Tree"}
+            gotras={data.gotras}
+            data={data}
+            fileHandle={fileHandle}
+            onResetLayout={() => dispatch({ type: "RESET_LAYOUT" })}
+          />
+        </div>
+        {showStylePanel && (
+          <StyleSettingsPanel
+            settings={data.styleSettings ?? {}}
+            onChange={(patch) => dispatch({ type: "UPDATE_STYLE_SETTINGS", patch })}
+            onClose={() => setShowStylePanel(false)}
+          />
+        )}
         <ReactFlow
           nodes={styledNodes}
-          edges={graph?.edges ?? []}
+          edges={styledEdges}
           nodeTypes={nodeTypes}
           fitView
           minZoom={0.02}
+          style={{ backgroundColor: data.styleSettings?.backgroundColor }}
           onNodesChange={onNodesChange}
           onNodeDragStop={(_, node) => dispatch({ type: "SET_POSITION", nodeId: node.id, x: node.position.x, y: node.position.y })}
           onNodeClick={(_, node) => {
@@ -196,13 +319,6 @@ export default function App() {
           <Background />
           <Controls />
           <MiniMap />
-          <ExportControls
-            title={data.title ?? "Family Tree"}
-            gotras={data.gotras}
-            data={data}
-            fileHandle={fileHandle}
-            onResetLayout={() => dispatch({ type: "RESET_LAYOUT" })}
-          />
         </ReactFlow>
         {panelSelection && (
           <DetailsPanel
@@ -224,6 +340,7 @@ export default function App() {
             }}
           />
         )}
+      </ReactFlowProvider>
       </div>
     </div>
   );

@@ -15,8 +15,10 @@ See [`requirements/requirements_and_implementation_plan.md`](requirements/requir
 | Phase 2 — Print/export polish | `phase-2-print-export` | See [docs/phase-2-print-export.md](docs/phase-2-print-export.md) |
 | Phase 3 — Interactive tree builder | `phase-3-interactive-builder` | See [docs/phase-3-interactive-builder.md](docs/phase-3-interactive-builder.md) |
 | Phase 4 — Richer schema & canvas editing | `phase-4-schema-canvas-export` | See [docs/phase-4-schema-canvas-export.md](docs/phase-4-schema-canvas-export.md) |
-| Phase 5 — Handwritten/multi-format ingestion | *(not built — architecture only)* | See requirements doc, Phase 5 |
-| Phase 6 — Privacy & sharing | *(not built — architecture only)* | See requirements doc, Phase 6 |
+| Phase 5 — Canvas power-tools, relationship finder & onboarding | `phase-7-canvas-power-tools` | See [docs/phase-5-canvas-power-tools.md](docs/phase-5-canvas-power-tools.md) |
+| Phase 6 — Handwritten/multi-format ingestion | *(not built — architecture only)* | See requirements doc, Phase 6 |
+| Phase 7 — Privacy & sharing, accounts | *(not built — architecture only)* | See requirements doc, Phase 7 |
+| Phase 8 — Chat/voice assistant | *(not built — architecture only)* | See requirements doc, Phase 8 |
 
 ## Privacy
 
@@ -34,7 +36,7 @@ npm install
 npm run dev
 ```
 
-Then open the app in your browser and either open your local (gitignored) data file, or start a new blank tree and build one from scratch using the "+ Add Spouse / + Add Child / + Add Parents / Link to Existing Person" actions on the selected person. Nothing is uploaded anywhere — the file is read (and, in Chrome/Edge, saved back) entirely in your browser. On browsers without the File System Access API, use "Export updated JSON" to download your edits instead.
+Then open the app in your browser and either open your local (gitignored) data file, or start a new blank tree and build one from scratch — click "? Help" at any time for a walkthrough of "+ Add Person", "+ Connect People", layout presets, canvas styling, and the relationship finder, or select any person for "+ Add Spouse / + Add Child / + Add Parents / Link to Existing Person" actions. Nothing is uploaded anywhere — the file is read (and, in Chrome/Edge, saved back) entirely in your browser. On browsers without the File System Access API, use "Export updated JSON" to download your edits instead.
 
 ## Deploying for others to try (e.g. cousins)
 
@@ -48,7 +50,7 @@ The app is 100% static (no backend), so any free static host works. The quickest
 
 Notes:
 * The deployed URL itself will be **public** (Vercel's free tier has no password gate on production deployments) — but since the app ships with zero personal data baked in, the empty site is harmless to anyone who stumbles on the link. The actual family data only ever exists in whatever file you hand your cousins directly.
-* Every cousin gets their own local copy once they open the file — there's no shared/live document, so conflicting edits from two cousins at once won't merge automatically. You'll need to reconcile exported JSONs by hand (or ask one person at a time) until Phase 6 (real sharing) is built.
+* Every cousin gets their own local copy once they open the file — there's no shared/live document, so conflicting edits from two cousins at once won't merge automatically. You'll need to reconcile exported JSONs by hand (or ask one person at a time) until Phase 7 (real sharing) is built.
 * GitHub Pages is a free alternative if you'd rather not use a third-party host, but Pages for a *private* repo requires a paid GitHub plan to publish as a public site — Vercel/Netlify import directly from a private repo on their free tiers, which is why it's the simpler choice here.
 
 ## Validating your data

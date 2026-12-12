@@ -98,6 +98,17 @@ export interface CrossFamilyMarriage {
   families?: string[];
 }
 
+export type LayoutMode = "vertical" | "horizontal" | "hybrid";
+
+export interface StyleSettings {
+  backgroundColor?: string;
+  nodeShape?: "rounded" | "rectangle" | "pill";
+  nodeFontSize?: number;
+  nodeFontColor?: string;
+  edgeColor?: string;
+  edgeArrow?: "none" | "arrow" | "arrowclosed";
+}
+
 export interface FamilyKnowledgeGraph {
   schema: string;
   title?: string;
@@ -111,5 +122,9 @@ export interface FamilyKnowledgeGraph {
   // ("union:<id>" for union nodes). Overlaid on top of ELK's computed
   // layout in layout.ts; cleared by the Reset Layout action.
   layoutOverrides?: Record<string, { x: number; y: number }>;
+  // Automatic-layout direction/algorithm preset; defaults to "vertical" if unset.
+  layoutMode?: LayoutMode;
+  // Purely cosmetic canvas-wide styling, independent of layoutMode/layoutOverrides.
+  styleSettings?: StyleSettings;
   [key: string]: unknown;
 }
