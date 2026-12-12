@@ -36,6 +36,21 @@ npm run dev
 
 Then open the app in your browser and either open your local (gitignored) data file, or start a new blank tree and build one from scratch using the "+ Add Spouse / + Add Child / + Add Parents / Link to Existing Person" actions on the selected person. Nothing is uploaded anywhere — the file is read (and, in Chrome/Edge, saved back) entirely in your browser. On browsers without the File System Access API, use "Export updated JSON" to download your edits instead.
 
+## Deploying for others to try (e.g. cousins)
+
+The app is 100% static (no backend), so any free static host works. The quickest path is Vercel:
+
+1. Go to [vercel.com](https://vercel.com) and sign in with your GitHub account (this requires your own GitHub authorization — not something that can be done on your behalf).
+2. **Add New → Project**, import `vgsampathkumar/my_family_tree`.
+3. Set **Root Directory** to `viewer` (Vercel will auto-detect the Vite build command/output).
+4. Deploy. You'll get a URL like `my-family-tree.vercel.app`.
+5. Share that URL with your cousins. Separately, send them your `family_knowledge_graph.json` file (email, Drive, WhatsApp, however you'd normally share a file) — they open it in the app via "Open family graph JSON…" (or the file picker fallback), can browse/search/edit, and export their changes back to you as JSON for you to review and merge.
+
+Notes:
+* The deployed URL itself will be **public** (Vercel's free tier has no password gate on production deployments) — but since the app ships with zero personal data baked in, the empty site is harmless to anyone who stumbles on the link. The actual family data only ever exists in whatever file you hand your cousins directly.
+* Every cousin gets their own local copy once they open the file — there's no shared/live document, so conflicting edits from two cousins at once won't merge automatically. You'll need to reconcile exported JSONs by hand (or ask one person at a time) until Phase 6 (real sharing) is built.
+* GitHub Pages is a free alternative if you'd rather not use a third-party host, but Pages for a *private* repo requires a paid GitHub plan to publish as a public site — Vercel/Netlify import directly from a private repo on their free tiers, which is why it's the simpler choice here.
+
 ## Validating your data
 
 ```bash
