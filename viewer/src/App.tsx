@@ -1,7 +1,7 @@
 import { useMemo, useState, useCallback, useReducer, useRef, useEffect } from "react";
-import { ReactFlow, Background, Controls, MiniMap, type Node } from "@xyflow/react";
+import { ReactFlow, Background, Controls, MiniMap, type Node, type NodeChangeset } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import type { FamilyKnowledgeGraph, Person } from "./graphTypes";
+import type { FamilyKnowledgeGraph, Person, Edge } from "./graphTypes";
 import { buildLayout, type BuiltGraph } from "./layout";
 import { PersonNode } from "./nodes/PersonNode";
 import { UnionNode } from "./nodes/UnionNode";
@@ -10,13 +10,17 @@ import { Sidebar } from "./Sidebar";
 import { DetailsPanel } from "./DetailsPanel";
 import { ExportControls } from "./ExportControls";
 import { PersonFormModal } from "./PersonFormModal";
-import { graphReducer, STRUCTURAL_ACTION_TYPES, type GraphAction } from "./graphReducer";
+import { graphReducer, STRUCTURAL_ACTION_TYPES, type GraphAction, type EdgeMatch } from "./graphReducer";
 import { findIntegrityIssues } from "./graphIntegrity";
 import { searchPeople } from "./peopleSearch";
 
 const nodeTypes = { person: PersonNode, union: UnionNode };
 
-type Selection = { kind: "person"; id: string } | { kind: "union"; id: string } | null;
+type Selection =
+  | { kind: "person"; id: string }
+  | { kind: "union"; id: string }
+  | { kind: "edge"; match: EdgeMatch }
+  | null;
 
 export default function App() {
   const [data, rawDispatch] = useReducer(graphReducer, null);
@@ -85,6 +89,13 @@ export default function App() {
     });
   }, []);
 
+  // Applies live drag positions to the rendered nodes immediately; the
+  // graph/JSON itself is only updated (via SET_POSITION) on drag-stop, see
+  // onNodeDragStop below -- so dragging doesn't spam the reducer/relayout.
+  const onNodesChange = useCallback((changes: NodeChangeset<Node>) => {
+    setGraph((g) => (g ? { ...g, nodes: changes.applyTo(g.nodes) } : g));
+  }, []);
+
   const matchingIds = useMemo(() => {
     if (!data || !search.trim()) return null;
     return new Set(searchPeople(data.people, search));
@@ -113,11 +124,21 @@ export default function App() {
   const isEmpty = Object.keys(data.people).length === 0;
   const selectedPerson = selection?.kind === "person" ? data.people[selection.id] : null;
   const selectedUnion = selection?.kind === "union" ? data.unions[selection.id] : null;
+  const selectedEdgeMatch = selection?.kind === "edge" ? selection.match : null;
+  const matchedEdges: Edge[] = selectedEdgeMatch
+    ? data.edges.filter(
+        (e) =>
+          (selectedEdgeMatch.union ?? undefined) === (e.union ?? undefined) &&
+          (e.from === selectedEdgeMatch.personId || e.to === selectedEdgeMatch.personId)
+      )
+    : [];
   const panelSelection = selectedPerson
     ? ({ kind: "person", data: selectedPerson } as const)
     : selectedUnion
       ? ({ kind: "union", data: selectedUnion } as const)
-      : null;
+      : selectedEdgeMatch
+        ? ({ kind: "edge", match: selectedEdgeMatch, edges: matchedEdges } as const)
+        : null;
 
   return (
     <div style={{ display: "flex", height: "100vh" }}>
@@ -158,6 +179,8 @@ export default function App() {
           nodeTypes={nodeTypes}
           fitView
           minZoom={0.02}
+          onNodesChange={onNodesChange}
+          onNodeDragStop={(_, node) => dispatch({ type: "SET_POSITION", nodeId: node.id, x: node.position.x, y: node.position.y })}
           onNodeClick={(_, node) => {
             if (node.type === "person") {
               setSelection({ kind: "person", id: node.id });
@@ -165,11 +188,21 @@ export default function App() {
               setSelection({ kind: "union", id: node.id.slice("union:".length) });
             }
           }}
+          onEdgeClick={(_, edge) => {
+            const d = edge.data as { union?: string; personId: string } | undefined;
+            if (d) setSelection({ kind: "edge", match: { union: d.union, personId: d.personId } });
+          }}
         >
           <Background />
           <Controls />
           <MiniMap />
-          <ExportControls title={data.title ?? "Family Tree"} gotras={data.gotras} data={data} fileHandle={fileHandle} />
+          <ExportControls
+            title={data.title ?? "Family Tree"}
+            gotras={data.gotras}
+            data={data}
+            fileHandle={fileHandle}
+            onResetLayout={() => dispatch({ type: "RESET_LAYOUT" })}
+          />
         </ReactFlow>
         {panelSelection && (
           <DetailsPanel
@@ -180,6 +213,7 @@ export default function App() {
             onSelectPerson={(id) => setSelection({ kind: "person", id })}
             onUpdatePerson={(id, patch) => dispatch({ type: "UPDATE_PERSON", id, patch })}
             onUpdateUnion={(id, patch) => dispatch({ type: "UPDATE_UNION", id, patch })}
+            onUpdateEdge={(match, patch) => dispatch({ type: "UPDATE_EDGE", match, patch })}
             onAddSpouse={(personId, newPerson) => dispatch({ type: "ADD_SPOUSE", personId, newPerson })}
             onAddChild={(unionId, newPerson) => dispatch({ type: "ADD_CHILD", unionId, newPerson })}
             onAddParents={(personId, father, mother) => dispatch({ type: "ADD_PARENTS", personId, father, mother })}

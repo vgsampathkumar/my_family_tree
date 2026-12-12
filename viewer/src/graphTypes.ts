@@ -19,6 +19,8 @@ export interface Tree {
 export interface Person {
   id: string;
   name: string;
+  firstName?: string;
+  lastName?: string;
   gender?: string;
   gotra?: string;
   tree?: string;
@@ -29,6 +31,18 @@ export interface Person {
   aka?: string;
   aliases?: string[];
   notes?: string[] | string;
+  dob?: string;
+  birthStar?: string;
+  placeOfBirth?: string;
+  // Freeform text fallbacks for before the real person/relationship is
+  // linked in the graph (see LinkPersonModal's lockedRelation prop) --
+  // once linked, the union/edge is the source of truth, not these strings.
+  fatherName?: string;
+  motherName?: string;
+  spouseName?: string;
+  numberOfKids?: number;
+  numberOfSons?: number;
+  numberOfDaughters?: number;
   [key: string]: unknown;
 }
 
@@ -48,6 +62,8 @@ export interface Edge {
   to: string;
   type: "spouse_of" | "child_of" | string;
   union?: string;
+  relationshipNote?: string;
+  adopted?: boolean;
 }
 
 // Explicit (non-indexed) shape for creating a new person via the UI forms.
@@ -57,10 +73,22 @@ export interface Edge {
 // required `name` field and all other named props).
 export interface NewPersonInput {
   name: string;
+  firstName?: string;
+  lastName?: string;
   gender?: string;
   gotra?: string;
   uncertain?: boolean;
   deceased?: boolean;
+  aka?: string;
+  dob?: string;
+  birthStar?: string;
+  placeOfBirth?: string;
+  fatherName?: string;
+  motherName?: string;
+  spouseName?: string;
+  numberOfKids?: number;
+  numberOfSons?: number;
+  numberOfDaughters?: number;
 }
 
 export interface CrossFamilyMarriage {
@@ -79,5 +107,9 @@ export interface FamilyKnowledgeGraph {
   unions: Record<string, Union>;
   edges: Edge[];
   crossFamilyMarriages?: CrossFamilyMarriage[];
+  // Manual drag-position overrides, keyed by React Flow node id
+  // ("union:<id>" for union nodes). Overlaid on top of ELK's computed
+  // layout in layout.ts; cleared by the Reset Layout action.
+  layoutOverrides?: Record<string, { x: number; y: number }>;
   [key: string]: unknown;
 }

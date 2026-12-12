@@ -204,6 +204,44 @@ export function addGotra(data: FamilyKnowledgeGraph, name: string, tamil: string
   return next;
 }
 
+// Identifies "the relationship between this union (if any) and this
+// person" rather than a single raw (from,to) edge pair. A visual "child"
+// edge in the canvas represents one union->child link, but the underlying
+// data can hold up to one child_of record per parent (two parents = two
+// Edge records for the same visual line) -- matching by (union, personId)
+// and patching every edge that touches personId within that union sidesteps
+// that ambiguity instead of forcing the user to pick a specific parent.
+export interface EdgeMatch {
+  union?: string;
+  personId: string;
+}
+
+export function updateEdge(
+  data: FamilyKnowledgeGraph,
+  match: EdgeMatch,
+  patch: Partial<Pick<Edge, "relationshipNote" | "adopted">>
+): FamilyKnowledgeGraph {
+  const next = cloneGraph(data);
+  next.edges = next.edges.map((e) =>
+    (match.union ?? undefined) === (e.union ?? undefined) && (e.from === match.personId || e.to === match.personId)
+      ? { ...e, ...patch }
+      : e
+  );
+  return next;
+}
+
+export function setPosition(data: FamilyKnowledgeGraph, nodeId: string, x: number, y: number): FamilyKnowledgeGraph {
+  const next = cloneGraph(data);
+  next.layoutOverrides = { ...(next.layoutOverrides ?? {}), [nodeId]: { x, y } };
+  return next;
+}
+
+export function resetLayout(data: FamilyKnowledgeGraph): FamilyKnowledgeGraph {
+  const next = cloneGraph(data);
+  next.layoutOverrides = {};
+  return next;
+}
+
 export type GraphAction =
   | { type: "LOAD"; data: FamilyKnowledgeGraph }
   | { type: "NEW_BLANK" }
@@ -215,10 +253,15 @@ export type GraphAction =
   | { type: "UPDATE_PERSON"; id: string; patch: Partial<Person> }
   | { type: "UPDATE_UNION"; id: string; patch: Partial<Union> }
   | { type: "DELETE_PERSON"; id: string }
-  | { type: "ADD_GOTRA"; name: string; tamil?: string; color: string };
+  | { type: "ADD_GOTRA"; name: string; tamil?: string; color: string }
+  | { type: "UPDATE_EDGE"; match: EdgeMatch; patch: Partial<Pick<Edge, "relationshipNote" | "adopted">> }
+  | { type: "SET_POSITION"; nodeId: string; x: number; y: number }
+  | { type: "RESET_LAYOUT" };
 
 // Actions that change graph topology (and therefore need a layout re-run),
-// as opposed to field edits that only touch display data.
+// as opposed to field edits that only touch display data. SET_POSITION is
+// deliberately excluded: a drag must not trigger a relayout that would
+// immediately overwrite the user's own drag.
 export const STRUCTURAL_ACTION_TYPES = new Set<GraphAction["type"]>([
   "LOAD",
   "NEW_BLANK",
@@ -228,6 +271,7 @@ export const STRUCTURAL_ACTION_TYPES = new Set<GraphAction["type"]>([
   "ADD_PARENTS",
   "LINK_EXISTING",
   "DELETE_PERSON",
+  "RESET_LAYOUT",
 ]);
 
 export function graphReducer(data: FamilyKnowledgeGraph | null, action: GraphAction): FamilyKnowledgeGraph | null {
@@ -264,6 +308,15 @@ export function graphReducer(data: FamilyKnowledgeGraph | null, action: GraphAct
     case "ADD_GOTRA":
       if (!data) return data;
       return addGotra(data, action.name, action.tamil, action.color);
+    case "UPDATE_EDGE":
+      if (!data) return data;
+      return updateEdge(data, action.match, action.patch);
+    case "SET_POSITION":
+      if (!data) return data;
+      return setPosition(data, action.nodeId, action.x, action.y);
+    case "RESET_LAYOUT":
+      if (!data) return data;
+      return resetLayout(data);
     default:
       return data;
   }

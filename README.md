@@ -14,6 +14,9 @@ See [`requirements/requirements_and_implementation_plan.md`](requirements/requir
 | Phase 1 — Static viewer MVP | `phase-1-viewer-mvp` | See [docs/phase-1-viewer-mvp.md](docs/phase-1-viewer-mvp.md) |
 | Phase 2 — Print/export polish | `phase-2-print-export` | See [docs/phase-2-print-export.md](docs/phase-2-print-export.md) |
 | Phase 3 — Interactive tree builder | `phase-3-interactive-builder` | See [docs/phase-3-interactive-builder.md](docs/phase-3-interactive-builder.md) |
+| Phase 4 — Richer schema & canvas editing | `phase-4-schema-canvas-export` | See [docs/phase-4-schema-canvas-export.md](docs/phase-4-schema-canvas-export.md) |
+| Phase 5 — Handwritten/multi-format ingestion | *(not built — architecture only)* | See requirements doc, Phase 5 |
+| Phase 6 — Privacy & sharing | *(not built — architecture only)* | See requirements doc, Phase 6 |
 
 ## Privacy
 
