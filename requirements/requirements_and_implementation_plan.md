@@ -3,7 +3,7 @@
 
 **Target Audience:** You (and whoever you hand a link/file to) — no other users for now.
 **Goal:** Take the existing scattered JSON/PDF/photo gothram charts (Srivatsa, Haridasa, Moungalya, Kausika/Yagapuram, Bharadwaja, Subha's side, etc.) and turn them into one clean, validated JSON file and a nice interactive/printable chart you can browse and search locally.
-**Explicitly out of scope for now:** accounts/login, collaborative multi-user editing or RBAC, a database/server, the Vision-LLM handwriting-digitization pipeline, and real private/public/email sharing. These are deliberately planned but not built — see Phase 5 (Handwritten/Multi-Format Ingestion) and Phase 6 (Privacy & Sharing) below.
+**Explicitly out of scope for now:** accounts/login (email/Google/Facebook/GitHub/Instagram sign-in), collaborative multi-user editing or RBAC, a database/server, the Vision-LLM handwriting-digitization pipeline, real private/public/email sharing, and a chat/voice assistant interface. These are deliberately planned but not built — see Phase 6 (Handwritten/Multi-Format Ingestion), Phase 7 (Privacy & Sharing, Accounts), and Phase 8 (Chat/Voice Assistant) below.
 
 ---
 
@@ -39,8 +39,13 @@
 * **FR-12 Editable Edges:** Clicking a relationship line (not just a person/union node) opens a small panel to set a relationship note and an "adopted" flag, matched by (union, person) rather than a raw edge id, since one visual line can represent more than one underlying edge record (e.g. a child with two parents).
 * **FR-13 Persisted Manual Layout:** Dragging a node to reposition it sticks — positions are stored in the graph JSON itself (`layoutOverrides`) and overlaid on top of the automatic ELK layout, so they round-trip through save/export. A "Reset Layout" button clears all overrides and re-runs pure automatic layout.
 * **FR-14 JPEG Export:** A third raster export format alongside PNG/PDF.
-* **FR-15 (future, Phase 5) Handwritten/Multi-Format Ingestion:** Upload either a handwritten chart (image/PDF) or a JSON file, auto-detected; the image/PDF path needs a vision-LLM API call and a minimal backend to hold the key, plus a human-in-the-loop review UI before committing. Not built — see Phase 5.
-* **FR-16 (future, Phase 5/6) Privacy & Sharing:** Private by default; optionally public or shared with specific people by email. Needs some hosted backend (at minimum, a shareable-snapshot-link store; at maximum, full accounts/RBAC). Not built — see Phase 6.
+* **FR-15 Always-Available Add/Connect:** "+ Add Person" creates a new, unconnected person at any time (not just on an empty canvas); "+ Connect People" links any two already-existing people without creating a new person — fixes the earlier gap where extending the tree required a person to already be selected.
+* **FR-16 Canvas Alignment & Layout Presets:** Multi-select nodes (Shift+click / drag-box, native React Flow behavior) to align them left/center/right/top/middle/bottom. Three automatic-layout presets — Vertical tree, Horizontal tree, Hybrid tree (grows in both dimensions) — selectable at any time.
+* **FR-17 Canvas Style Settings:** Background color, node shape (rounded/rectangle/pill), node font size/color, edge color, and edge arrow style, applied canvas-wide and saved in the graph JSON. Scoped as a tasteful settings panel, not a full Visio-equivalent shape/connector library.
+* **FR-18 Relationship Finder:** "How are they related?" computes the shortest relationship path between any two people directly from the graph's spouse/parent-child edges (breadth-first search) — no AI involved. Gives a plain-English label for common relations (parent, sibling, grandparent, ...) and falls back to a hop-by-hop description for anything unusual.
+* **FR-19 In-App Help:** A "? Help" button (and an automatic prompt when starting a blank tree) opens a short numbered walkthrough of the app's own features.
+* **FR-20 (future, Phase 6) Handwritten/Multi-Format Ingestion:** Upload either a handwritten chart (image/PDF) or a JSON file, auto-detected; the image/PDF path needs a vision-LLM API call and a minimal backend to hold the key, plus a human-in-the-loop review UI before committing. Not built — see Phase 6.
+* **FR-21 (future, Phase 7) Privacy & Sharing:** Private by default; optionally public or shared with specific people by email, or real accounts (email/Google/GitHub/etc. sign-in). Needs some hosted backend (at minimum, a shareable-snapshot-link store; at maximum, full accounts/RBAC/OAuth). Not built — see Phase 7.
 
 ## 3. Non-Functional Requirements
 
@@ -85,13 +90,24 @@
 * `FamilyKnowledgeGraph` gains an optional `layoutOverrides` map; a `SET_POSITION` action (deliberately excluded from the structural/relayout-triggering action set) commits a node's dragged position into it, and `layout.ts` overlays it on top of ELK's output; `RESET_LAYOUT` clears it (FR-13).
 * `ExportControls` gains an `Export JPEG` button alongside PNG/PDF (FR-14).
 
-### Phase 5: Handwritten/Multi-Format Ingestion (not built — architecture only)
+### Phase 5: Canvas Power-Tools, Relationship Finder & Onboarding
+* "+ Add Person" and "+ Connect People" toolbar actions, always available regardless of selection or whether the canvas is empty (FR-15) — fixes the gap where the tree could only be extended from an already-selected person.
+* Multi-select alignment (left/center/right/top/middle/bottom) computed from current node positions and committed via the existing `layoutOverrides`/`SET_POSITIONS` mechanism from Phase 4; three ELK layout presets — Vertical (`layered`/`DOWN`), Horizontal (`layered`/`RIGHT`), Hybrid (`mrtree`, grows in both dimensions) (FR-16).
+* A canvas-wide style settings panel (background color, node shape/font, edge color/arrow) stored in `styleSettings` on the graph and applied in `App.tsx`'s node/edge styling pass (FR-17).
+* `relationshipFinder.ts`: a pure breadth-first search over the graph's spouse/parent-child edges, with a lookup table of plain-English labels for common short relation chains (parent, sibling, grandparent, parent-in-law, ...) and a hop-by-hop fallback description for anything longer or unusual (FR-18). No AI, no network call.
+* An in-app "? Help" walkthrough, shown on demand and automatically when starting a blank tree (FR-19).
+* Two real bugs were found and fixed while building/testing this phase: `linkExistingParentChild` was only creating a `child_of` edge to the specified parent, not to that parent's existing spouse too, leaving a union's `children` list and its `edges` inconsistent; and the relationship-finder's sentence builder had the parent/child direction backwards (the simple-term labels were unaffected — only the verbose hop-by-hop sentences were wrong).
+
+### Phase 6: Handwritten/Multi-Format Ingestion (not built — architecture only)
 * Extend the upload surface to accept images/PDF alongside JSON; auto-detect which was given (try `JSON.parse`, fall back to MIME/magic-byte sniffing for image vs. PDF) before routing to the existing JSON-load path or a new ingestion path.
 * The image/PDF path needs one serverless function to hold a vision-LLM API key server-side (the first piece of secret state this app has ever needed) and call a vision-capable model with a structured-extraction prompt, returning draft people/edges with per-field confidence.
 * A human-in-the-loop split-screen review UI (original scan alongside editable draft entities) commits accepted entities via the existing reducer actions; the "merge with an existing person" step reuses `LinkPersonModal`/`peopleSearch.ts` as-is.
-* Cost/complexity callout: this is the single feature in the whole requirements list that needs any backend or recurring external API cost — everything else in Phases 0–4 stays at $0/month with no server.
+* Cost/complexity callout: this is the single feature in the whole requirements list that needs any backend or recurring external API cost — everything else stays at $0/month with no server.
 
-### Phase 6: Privacy & Sharing (not built — architecture only)
+### Phase 7: Privacy & Sharing, Accounts (not built — architecture only)
 * **Tier A (recommended starting point):** a cheap shareable read-only link to an uploaded JSON snapshot — one small storage/KV backend, no accounts. "Private" (default) = nothing ever uploaded, i.e. today's status quo. "Public" and "share by email" both reduce to whether the link is handed out narrowly or posted openly; no real per-person access control or revocation beyond deleting the snapshot.
-* **Tier B (the fuller SaaS vision):** real per-user accounts (email/OAuth), a hosted database (Postgres + Row-Level Security) replacing "the JSON file IS the backup," Owner/Editor/Viewer roles, server-enforced access control, and collaborative multi-user editing with living-person privacy masking — materially bigger and costlier ($25–60+/mo), and where an opt-in cross-tree discovery directory for other families could eventually live.
+* **Tier B (the fuller SaaS vision):** real per-user accounts (email/Google/Facebook/GitHub/Instagram sign-in), a hosted database (Postgres + Row-Level Security) replacing "the JSON file IS the backup," Owner/Editor/Viewer roles, server-enforced access control, and collaborative multi-user editing with living-person privacy masking — materially bigger and costlier ($25–60+/mo), and where an opt-in cross-tree discovery directory for other families could eventually live. Each OAuth provider (Google/Facebook/GitHub/Instagram) requires you to register a developer app and obtain client credentials — a step only you can do, not something buildable sight-unseen.
 * The canonical JSON's data model (`gotras`/`trees`/people-union-edge graph) is already compatible with either tier without needing a rewrite.
+
+### Phase 8: Chat/Voice Assistant (not built — architecture only)
+* A conversational interface (typed or voice-note input) for building the tree by describing relationships in plain language, and for asking free-text questions beyond what FR-18's graph-based finder covers. Needs an LLM call (same backend/cost consideration as Phase 6) plus a speech-to-text service for voice notes. Natural fit to build alongside Phase 6's ingestion backend, once/if that's undertaken, rather than as a separate piece of infrastructure.

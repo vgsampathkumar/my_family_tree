@@ -1,4 +1,4 @@
-import type { FamilyKnowledgeGraph, Person, Union, Gotra, Edge, CrossFamilyMarriage, NewPersonInput } from "./graphTypes";
+import type { FamilyKnowledgeGraph, Person, Union, Gotra, Edge, CrossFamilyMarriage, NewPersonInput, LayoutMode, StyleSettings } from "./graphTypes";
 
 export function createBlankGraph(): FamilyKnowledgeGraph {
   return {
@@ -144,12 +144,18 @@ export function linkExistingParentChild(data: FamilyKnowledgeGraph, parentId: st
   const next = cloneGraph(data);
   const existingUnion = Object.values(next.unions).find((u) => (u.partners ?? []).includes(parentId));
   const unionId = existingUnion?.id ?? nextId(data, "union");
+  const partners = existingUnion?.partners ?? [parentId];
   if (existingUnion) {
     next.unions[unionId] = { ...existingUnion, children: [...(existingUnion.children ?? []), childId] };
   } else {
     next.unions[unionId] = { id: unionId, partners: [parentId], children: [childId] };
   }
-  next.edges.push({ from: childId, to: parentId, type: "child_of", union: unionId });
+  // child_of edges must cover every partner in the union, not just the
+  // specified parent, so union.children and the edges array stay in sync
+  // (addChild() already did this correctly -- this mirrors it).
+  for (const p of partners) {
+    next.edges.push({ from: childId, to: p, type: "child_of", union: unionId });
+  }
   return next;
 }
 
@@ -242,6 +248,27 @@ export function resetLayout(data: FamilyKnowledgeGraph): FamilyKnowledgeGraph {
   return next;
 }
 
+export function setPositions(data: FamilyKnowledgeGraph, positions: Record<string, { x: number; y: number }>): FamilyKnowledgeGraph {
+  const next = cloneGraph(data);
+  next.layoutOverrides = { ...(next.layoutOverrides ?? {}), ...positions };
+  return next;
+}
+
+export function setLayoutMode(data: FamilyKnowledgeGraph, mode: LayoutMode): FamilyKnowledgeGraph {
+  const next = cloneGraph(data);
+  next.layoutMode = mode;
+  // Switching the automatic layout preset implies the user wants the fresh
+  // preset applied, not a stale manual drag fighting it.
+  next.layoutOverrides = {};
+  return next;
+}
+
+export function updateStyleSettings(data: FamilyKnowledgeGraph, patch: Partial<StyleSettings>): FamilyKnowledgeGraph {
+  const next = cloneGraph(data);
+  next.styleSettings = { ...(next.styleSettings ?? {}), ...patch };
+  return next;
+}
+
 export type GraphAction =
   | { type: "LOAD"; data: FamilyKnowledgeGraph }
   | { type: "NEW_BLANK" }
@@ -256,7 +283,10 @@ export type GraphAction =
   | { type: "ADD_GOTRA"; name: string; tamil?: string; color: string }
   | { type: "UPDATE_EDGE"; match: EdgeMatch; patch: Partial<Pick<Edge, "relationshipNote" | "adopted">> }
   | { type: "SET_POSITION"; nodeId: string; x: number; y: number }
-  | { type: "RESET_LAYOUT" };
+  | { type: "SET_POSITIONS"; positions: Record<string, { x: number; y: number }> }
+  | { type: "RESET_LAYOUT" }
+  | { type: "SET_LAYOUT_MODE"; mode: LayoutMode }
+  | { type: "UPDATE_STYLE_SETTINGS"; patch: Partial<StyleSettings> };
 
 // Actions that change graph topology (and therefore need a layout re-run),
 // as opposed to field edits that only touch display data. SET_POSITION is
@@ -272,6 +302,7 @@ export const STRUCTURAL_ACTION_TYPES = new Set<GraphAction["type"]>([
   "LINK_EXISTING",
   "DELETE_PERSON",
   "RESET_LAYOUT",
+  "SET_LAYOUT_MODE",
 ]);
 
 export function graphReducer(data: FamilyKnowledgeGraph | null, action: GraphAction): FamilyKnowledgeGraph | null {
@@ -317,6 +348,15 @@ export function graphReducer(data: FamilyKnowledgeGraph | null, action: GraphAct
     case "RESET_LAYOUT":
       if (!data) return data;
       return resetLayout(data);
+    case "SET_POSITIONS":
+      if (!data) return data;
+      return setPositions(data, action.positions);
+    case "SET_LAYOUT_MODE":
+      if (!data) return data;
+      return setLayoutMode(data, action.mode);
+    case "UPDATE_STYLE_SETTINGS":
+      if (!data) return data;
+      return updateStyleSettings(data, action.patch);
     default:
       return data;
   }

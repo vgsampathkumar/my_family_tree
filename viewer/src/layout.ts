@@ -4,9 +4,9 @@ import type { FamilyKnowledgeGraph } from "./graphTypes";
 
 const elk = new ELK();
 
-const PERSON_WIDTH = 190;
-const PERSON_HEIGHT = 64;
-const UNION_SIZE = 18;
+export const PERSON_WIDTH = 190;
+export const PERSON_HEIGHT = 64;
+export const UNION_SIZE = 18;
 
 export interface BuiltGraph {
   nodes: Node[];
@@ -50,15 +50,26 @@ export async function buildLayout(data: FamilyKnowledgeGraph): Promise<BuiltGrap
     }
   }
 
+  // Vertical/Horizontal reuse the same layered algorithm with a different
+  // reading direction; Hybrid uses ELK's mr-tree algorithm, which grows
+  // organically in both dimensions instead of committing to one axis --
+  // a reasonable interpretation of "depends on depth and width" without
+  // inventing a bespoke layout algorithm.
+  const mode = data.layoutMode ?? "vertical";
+  const layoutOptions =
+    mode === "hybrid"
+      ? { "elk.algorithm": "mrtree", "elk.spacing.nodeNode": "40" }
+      : {
+          "elk.algorithm": "layered",
+          "elk.direction": mode === "horizontal" ? "RIGHT" : "DOWN",
+          "elk.layered.spacing.nodeNodeBetweenLayers": "60",
+          "elk.spacing.nodeNode": "40",
+          "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
+        };
+
   const elkGraph = {
     id: "root",
-    layoutOptions: {
-      "elk.algorithm": "layered",
-      "elk.direction": "DOWN",
-      "elk.layered.spacing.nodeNodeBetweenLayers": "60",
-      "elk.spacing.nodeNode": "40",
-      "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
-    },
+    layoutOptions,
     children: elkNodes,
     edges: elkEdges,
   };
