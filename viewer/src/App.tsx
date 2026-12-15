@@ -15,6 +15,8 @@ import { StyleSettingsPanel } from "./StyleSettingsPanel";
 import { RelationshipFinderPanel } from "./RelationshipFinderPanel";
 import { HelpPanel } from "./HelpPanel";
 import { Toolbar } from "./Toolbar";
+import { BrandHeader } from "./BrandHeader";
+import { useBrand } from "./branding";
 import { graphReducer, STRUCTURAL_ACTION_TYPES, type GraphAction, type EdgeMatch } from "./graphReducer";
 import { findIntegrityIssues } from "./graphIntegrity";
 import { searchPeople } from "./peopleSearch";
@@ -34,6 +36,7 @@ function nodeDims(n: Node): { w: number; h: number } {
 }
 
 export default function App() {
+  const [brand, setBrand] = useBrand();
   const [data, rawDispatch] = useReducer(graphReducer, null);
   const [fileHandle, setFileHandle] = useState<FileSystemFileHandleLike | null>(null);
   const [graph, setGraph] = useState<BuiltGraph | null>(null);
@@ -185,11 +188,23 @@ export default function App() {
   );
 
   if (!data) {
-    return <FileLoader onLoad={handleLoad} onNew={handleNew} />;
+    return (
+      <div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
+        <BrandHeader brand={brand} onSetBrand={setBrand} />
+        <div style={{ flex: 1, minHeight: 0 }}>
+          <FileLoader onLoad={handleLoad} onNew={handleNew} />
+        </div>
+      </div>
+    );
   }
 
   if (loading && !graph) {
-    return <div style={{ padding: 40 }}>Laying out {Object.keys(data.people).length} people…</div>;
+    return (
+      <div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
+        <BrandHeader brand={brand} onSetBrand={setBrand} />
+        <div style={{ padding: 40 }}>Laying out {Object.keys(data.people).length} people…</div>
+      </div>
+    );
   }
 
   const isEmpty = Object.keys(data.people).length === 0;
@@ -212,7 +227,9 @@ export default function App() {
         : null;
 
   return (
-    <div style={{ display: "flex", height: "100vh" }}>
+    <div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
+      <BrandHeader brand={brand} onSetBrand={setBrand} />
+      <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
       <Sidebar
         search={search}
         onSearch={setSearch}
@@ -341,6 +358,7 @@ export default function App() {
           />
         )}
       </ReactFlowProvider>
+      </div>
       </div>
     </div>
   );
