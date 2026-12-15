@@ -1,6 +1,8 @@
-# My Family Tree
+# Paramparai / Vamsavali — My Family Tree
 
 A personal, Gothram-aware family knowledge graph viewer for Tamil Nadu Hindu family lineages (Srivatsa, Haridasa, Moungalya, Kausika/Yagapuram, Bharadwaja, and related branches).
+
+The app carries two brand names for the same product, chosen to resonate locally rather than picking one name for everyone: **Paramparai** (Tamil for lineage/tradition) for Tamil-speaking users, and **Vamsavali** (the Sanskrit term for a genealogical record) for everyone else. The in-app header detects this from the browser's language setting and always shows a one-click toggle to switch, since locale detection is a heuristic, not a guarantee. See `viewer/src/branding.ts`.
 
 Traditional Western genealogy tools don't model **Gothram inheritance**, **cross-branch marriage bridges**, or **oral-history confidence tracking** well. This project is a small, no-backend viewer for one family's own graph data, built interactively and visually around those concepts.
 
@@ -19,6 +21,7 @@ See [`requirements/requirements_and_implementation_plan.md`](requirements/requir
 | Phase 6 — Handwritten/multi-format ingestion | *(not built — architecture only)* | See requirements doc, Phase 6 |
 | Phase 7 — Privacy & sharing, accounts | *(not built — architecture only)* | See requirements doc, Phase 7 |
 | Phase 8 — Chat/voice assistant | *(not built — architecture only)* | See requirements doc, Phase 8 |
+| Dual branding (Paramparai / Vamsavali) | `phase-8-dual-branding` | See [docs/dual-branding.md](docs/dual-branding.md) |
 
 ## Privacy
 

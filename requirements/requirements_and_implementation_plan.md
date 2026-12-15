@@ -1,6 +1,7 @@
 # Product Requirements & Implementation Plan
-## Gothram-Aware Family Knowledge Graph — Personal Viewer
+## Paramparai (பரம்பரை) / Vamsavali — Gothram-Aware Family Knowledge Graph
 
+**Brand names:** Two names for the same product — **Paramparai** for Tamil-speaking users, **Vamsavali** for everyone else — detected from the browser's language setting with a one-click override, since this is a heuristic. See FR-22.
 **Target Audience:** You (and whoever you hand a link/file to) — no other users for now.
 **Goal:** Take the existing scattered JSON/PDF/photo gothram charts (Srivatsa, Haridasa, Moungalya, Kausika/Yagapuram, Bharadwaja, Subha's side, etc.) and turn them into one clean, validated JSON file and a nice interactive/printable chart you can browse and search locally.
 **Explicitly out of scope for now:** accounts/login (email/Google/Facebook/GitHub/Instagram sign-in), collaborative multi-user editing or RBAC, a database/server, the Vision-LLM handwriting-digitization pipeline, real private/public/email sharing, and a chat/voice assistant interface. These are deliberately planned but not built — see Phase 6 (Handwritten/Multi-Format Ingestion), Phase 7 (Privacy & Sharing, Accounts), and Phase 8 (Chat/Voice Assistant) below.
@@ -46,6 +47,7 @@
 * **FR-19 In-App Help:** A "? Help" button (and an automatic prompt when starting a blank tree) opens a short numbered walkthrough of the app's own features.
 * **FR-20 (future, Phase 6) Handwritten/Multi-Format Ingestion:** Upload either a handwritten chart (image/PDF) or a JSON file, auto-detected; the image/PDF path needs a vision-LLM API call and a minimal backend to hold the key, plus a human-in-the-loop review UI before committing. Not built — see Phase 6.
 * **FR-21 (future, Phase 7) Privacy & Sharing:** Private by default; optionally public or shared with specific people by email, or real accounts (email/Google/GitHub/etc. sign-in). Needs some hosted backend (at minimum, a shareable-snapshot-link store; at maximum, full accounts/RBAC/OAuth). Not built — see Phase 7.
+* **FR-22 Dual Brand Names:** The app displays as "Paramparai" for Tamil-locale browsers and "Vamsavali" otherwise (`navigator.languages`, heuristic), with a persistent one-click toggle to override the guess — since this is a guess, not a guarantee, a user whose device language doesn't match their actual audience can always correct it, and the choice is remembered (`localStorage`) across visits.
 
 ## 3. Non-Functional Requirements
 
