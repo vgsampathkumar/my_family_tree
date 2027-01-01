@@ -20,6 +20,7 @@ import { useBrand } from "./branding";
 import { graphReducer, STRUCTURAL_ACTION_TYPES, type GraphAction, type EdgeMatch } from "./graphReducer";
 import { findIntegrityIssues } from "./graphIntegrity";
 import { searchPeople } from "./peopleSearch";
+import { sampleGraph } from "./sampleGraph";
 
 const nodeTypes = { person: PersonNode, union: UnionNode };
 
@@ -90,6 +91,11 @@ export default function App() {
     setActiveGotras(new Set(Object.keys(loaded.gotras)));
     dispatch({ type: "LOAD", data: loaded });
   }, [dispatch]);
+
+  const handleSample = useCallback(() => {
+    // Deep-clone so edits in the demo never mutate the bundled sample.
+    handleLoad(structuredClone(sampleGraph), null);
+  }, [handleLoad]);
 
   const handleNew = useCallback(() => {
     setLoading(true);
@@ -192,7 +198,7 @@ export default function App() {
       <div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
         <BrandHeader brand={brand} onSetBrand={setBrand} />
         <div style={{ flex: 1, minHeight: 0 }}>
-          <FileLoader onLoad={handleLoad} onNew={handleNew} />
+          <FileLoader onLoad={handleLoad} onNew={handleNew} onSample={handleSample} />
         </div>
       </div>
     );

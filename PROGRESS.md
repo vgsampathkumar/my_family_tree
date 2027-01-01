@@ -50,10 +50,10 @@ Explicitly **not** required for done: accounts, database, AI ingestion, chat ass
 
 ## Next 5 concrete tasks
 
-1. **Sample dataset + "Try sample tree"** (Sundu)
-   - Create `viewer/src/sampleGraph.ts`: synthetic 3-gotra, ~25-person tree exercising cross-gothram marriage, uncertain/deceased badges, adopted edge, layout overrides.
-   - Add button on landing screen loading it through the existing `LOAD` path.
-   - ✅ Accept: fresh visitor reaches an interactive tree in one click; `npm run build` clean; sample contains zero real names.
+1. **Sample dataset + "Try sample tree"** (Sundu) — ✅ DONE 2027-01-01
+   - Created `viewer/src/sampleGraph.ts`: synthetic 3-gotra (Bharadwaja/Kashyapa/Gautama), 50-person, 4-generation fictional tree ("Sample" surname throughout) exercising 7 cross-gothram marriage bridges, uncertain/deceased badges, an adopted edge, and a layout override. Validated: `scripts/validate-graph.mjs` 0 errors, 0 warnings.
+   - "Try sample tree" button on landing screen (`FileLoader.tsx`) loads a deep clone through the existing `LOAD` path (`App.tsx` `handleSample`), so demo edits never mutate the bundled sample.
+   - ✅ Accept met: fresh visitor reaches an interactive tree in one click; `npm run build` clean; lint 0 errors (1 pre-existing warning); sample contains zero real names.
 2. **Deploy & link** (Sampath + Sundu) — see `claude-code-prompts/01-next-task.md` companion steps; Vercel import, root dir `viewer`.
    - ✅ Accept: live URL loads, sample tree works on phone, URL in README.
 3. **Tests + CI** (Sundu)
@@ -70,3 +70,4 @@ Explicitly **not** required for done: accounts, database, AI ingestion, chat ass
 ## Session log
 
 - 2027-01-01: Repo made public by Sampath; cloned and audited by Sundu. Build/lint/dev verified. This file created. Next: Task 1 (sample dataset).
+- 2027-01-01: Task 1 done — synthetic 50-person sample dataset + "Try sample tree" button; validator/build/lint clean. Next: Task 2 (deploy & link, needs Sampath's Vercel login) or Task 3 (tests + CI).

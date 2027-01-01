@@ -18,9 +18,11 @@ declare global {
 export function FileLoader({
   onLoad,
   onNew,
+  onSample,
 }: {
   onLoad: (data: FamilyKnowledgeGraph, handle: FileSystemFileHandleLike | null) => void;
   onNew: () => void;
+  onSample: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +87,10 @@ export function FileLoader({
           }}
         />
       )}
+      <button onClick={onSample}>Try sample tree</button>
+      <p style={{ maxWidth: 420, textAlign: "center", color: "#555", margin: 0 }}>
+        No file handy? Explore a fictional 50-person, three-gothram demo family first.
+      </p>
       <button onClick={onNew}>Start a new blank tree</button>
       {error && <p style={{ color: "#c0392b" }}>{error}</p>}
     </div>
