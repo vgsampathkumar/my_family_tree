@@ -1,14 +1,15 @@
 import type { FamilyKnowledgeGraph } from "./graphTypes";
 
-// Clearly fictional demo dataset: every person below is invented for
-// portfolio/demo use ("Sample" surname throughout). No real family data.
+// Story-first fictional demo dataset: "The Raghavan family of Thanjavur —
+// 4 generations". Every person below is invented for portfolio/demo use
+// (Raghavan surname throughout, clearly fictional). No real family data.
 // Exercises: 3 gothrams, cross-gothram marriage bridges (red dashed),
 // uncertain (dashed border) and deceased badges, an adopted edge
 // (dotted), and a layout override. Validated with
 // scripts/validate-graph.mjs (0 errors, 0 warnings).
 export const sampleGraph: FamilyKnowledgeGraph = {
   "schema": "family-knowledge-graph/2",
-  "title": "Sample Family Tree (fictional demo data)",
+  "title": "The Raghavan family of Thanjavur — 4 generations (fictional demo)",
   "gotras": {
     "bharadwaja": {
       "name": "Bharadwaja",
@@ -29,21 +30,21 @@ export const sampleGraph: FamilyKnowledgeGraph = {
   "trees": [
     {
       "id": "sample-bharadwaja",
-      "name": "Sample Bharadwaja branch",
+      "name": "Raghavan Bharadwaja branch",
       "roots": [
         "a01"
       ]
     },
     {
       "id": "sample-kashyapa",
-      "name": "Sample Kashyapa branch",
+      "name": "Kashyapa branch (married into the Raghavans)",
       "roots": [
         "b01"
       ]
     },
     {
       "id": "sample-gautama",
-      "name": "Sample Gautama branch",
+      "name": "Gautama branch (married into the Raghavans)",
       "roots": [
         "c01"
       ]
@@ -52,21 +53,21 @@ export const sampleGraph: FamilyKnowledgeGraph = {
   "people": {
     "a01": {
       "id": "a01",
-      "name": "Arunachalam Sample",
+      "name": "Arunachalam Raghavan",
       "gender": "male",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
       "family": "sample-bharadwaja",
       "deceased": true,
       "dob": "1932",
-      "placeOfBirth": "Sample Village",
+      "placeOfBirth": "Thanjavur",
       "notes": [
-        "Fictional demo person."
+        "Fictional demo person — patriarch of the Raghavan family of Thanjavur."
       ]
     },
     "a02": {
       "id": "a02",
-      "name": "Kamala Sample",
+      "name": "Kamala Raghavan",
       "gender": "female",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
@@ -76,7 +77,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a03": {
       "id": "a03",
-      "name": "Rajan Sample",
+      "name": "Rajan Raghavan",
       "gender": "male",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
@@ -85,7 +86,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a04": {
       "id": "a04",
-      "name": "Meena Sample",
+      "name": "Meena Raghavan",
       "gender": "female",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
@@ -94,7 +95,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a05": {
       "id": "a05",
-      "name": "Suresh Sample",
+      "name": "Suresh Raghavan",
       "gender": "male",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
@@ -107,7 +108,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a06": {
       "id": "a06",
-      "name": "Divya Sample",
+      "name": "Divya Raghavan",
       "gender": "female",
       "gotra": "kashyapa",
       "tree": "sample-kashyapa",
@@ -116,7 +117,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a07": {
       "id": "a07",
-      "name": "Karthik Sample",
+      "name": "Karthik Raghavan",
       "gender": "male",
       "gotra": "gautama",
       "tree": "sample-gautama",
@@ -125,7 +126,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a08": {
       "id": "a08",
-      "name": "Priya Sample",
+      "name": "Priya Raghavan",
       "gender": "female",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
@@ -134,7 +135,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a09": {
       "id": "a09",
-      "name": "Anitha Sample",
+      "name": "Anitha Raghavan",
       "gender": "female",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
@@ -143,7 +144,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a10": {
       "id": "a10",
-      "name": "Vijay Sample",
+      "name": "Vijay Raghavan",
       "gender": "male",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
@@ -152,7 +153,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a11": {
       "id": "a11",
-      "name": "Kavitha Sample",
+      "name": "Kavitha Raghavan",
       "gender": "female",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
@@ -161,7 +162,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a12": {
       "id": "a12",
-      "name": "Manoj Sample",
+      "name": "Manoj Raghavan",
       "gender": "male",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
@@ -170,7 +171,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a13": {
       "id": "a13",
-      "name": "Deepa Sample",
+      "name": "Deepa Raghavan",
       "gender": "female",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
@@ -179,7 +180,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a14": {
       "id": "a14",
-      "name": "Nikhil Sample",
+      "name": "Nikhil Raghavan",
       "gender": "male",
       "gotra": "kashyapa",
       "tree": "sample-kashyapa",
@@ -188,7 +189,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a15": {
       "id": "a15",
-      "name": "Shruti Sample",
+      "name": "Shruti Raghavan",
       "gender": "female",
       "gotra": "gautama",
       "tree": "sample-gautama",
@@ -197,7 +198,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a16": {
       "id": "a16",
-      "name": "Rahul Sample",
+      "name": "Rahul Raghavan",
       "gender": "male",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
@@ -206,7 +207,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a17": {
       "id": "a17",
-      "name": "Aadhya Sample",
+      "name": "Aadhya Raghavan",
       "gender": "female",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
@@ -215,7 +216,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a18": {
       "id": "a18",
-      "name": "Advait Sample",
+      "name": "Advait Raghavan",
       "gender": "male",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
@@ -224,7 +225,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a19": {
       "id": "a19",
-      "name": "Ishaan Sample",
+      "name": "Ishaan Raghavan",
       "gender": "male",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
@@ -233,7 +234,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "a20": {
       "id": "a20",
-      "name": "Myra Sample",
+      "name": "Myra Raghavan",
       "gender": "female",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
@@ -242,7 +243,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "b01": {
       "id": "b01",
-      "name": "Narayanan Sample",
+      "name": "Narayanan Raghavan",
       "gender": "male",
       "gotra": "kashyapa",
       "tree": "sample-kashyapa",
@@ -252,7 +253,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "b02": {
       "id": "b02",
-      "name": "Lakshmi Sample",
+      "name": "Lakshmi Raghavan",
       "gender": "female",
       "gotra": "kashyapa",
       "tree": "sample-kashyapa",
@@ -262,7 +263,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "b03": {
       "id": "b03",
-      "name": "Gopal Sample",
+      "name": "Gopal Raghavan",
       "gender": "male",
       "gotra": "kashyapa",
       "tree": "sample-kashyapa",
@@ -271,7 +272,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "b04": {
       "id": "b04",
-      "name": "Radha Sample",
+      "name": "Radha Raghavan",
       "gender": "female",
       "gotra": "kashyapa",
       "tree": "sample-kashyapa",
@@ -280,7 +281,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "b05": {
       "id": "b05",
-      "name": "Anand Sample",
+      "name": "Anand Raghavan",
       "gender": "male",
       "gotra": "kashyapa",
       "tree": "sample-kashyapa",
@@ -290,7 +291,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "b06": {
       "id": "b06",
-      "name": "Vani Sample",
+      "name": "Vani Raghavan",
       "gender": "female",
       "gotra": "gautama",
       "tree": "sample-gautama",
@@ -299,7 +300,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "b07": {
       "id": "b07",
-      "name": "Hari Sample",
+      "name": "Hari Raghavan",
       "gender": "male",
       "gotra": "kashyapa",
       "tree": "sample-kashyapa",
@@ -308,7 +309,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "b08": {
       "id": "b08",
-      "name": "Sanjay Sample",
+      "name": "Sanjay Raghavan",
       "gender": "male",
       "gotra": "kashyapa",
       "tree": "sample-kashyapa",
@@ -317,7 +318,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "b09": {
       "id": "b09",
-      "name": "Rekha Sample",
+      "name": "Rekha Raghavan",
       "gender": "female",
       "gotra": "kashyapa",
       "tree": "sample-kashyapa",
@@ -326,7 +327,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "b10": {
       "id": "b10",
-      "name": "Arjun Sample",
+      "name": "Arjun Raghavan",
       "gender": "male",
       "gotra": "kashyapa",
       "tree": "sample-kashyapa",
@@ -335,7 +336,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "b11": {
       "id": "b11",
-      "name": "Nila Sample",
+      "name": "Nila Raghavan",
       "gender": "female",
       "gotra": "kashyapa",
       "tree": "sample-kashyapa",
@@ -344,7 +345,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "b12": {
       "id": "b12",
-      "name": "Tara Sample",
+      "name": "Tara Raghavan",
       "gender": "female",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
@@ -353,7 +354,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "b13": {
       "id": "b13",
-      "name": "Kavin Sample",
+      "name": "Kavin Raghavan",
       "gender": "male",
       "gotra": "kashyapa",
       "tree": "sample-kashyapa",
@@ -362,7 +363,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "b14": {
       "id": "b14",
-      "name": "Diya Sample",
+      "name": "Diya Raghavan",
       "gender": "female",
       "gotra": "kashyapa",
       "tree": "sample-kashyapa",
@@ -371,7 +372,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "b15": {
       "id": "b15",
-      "name": "Ananya Sample",
+      "name": "Ananya Raghavan",
       "gender": "female",
       "gotra": "kashyapa",
       "tree": "sample-kashyapa",
@@ -380,7 +381,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "c01": {
       "id": "c01",
-      "name": "Subramanian Sample",
+      "name": "Subramanian Raghavan",
       "gender": "male",
       "gotra": "gautama",
       "tree": "sample-gautama",
@@ -390,7 +391,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "c02": {
       "id": "c02",
-      "name": "Parvathi Sample",
+      "name": "Parvathi Raghavan",
       "gender": "female",
       "gotra": "gautama",
       "tree": "sample-gautama",
@@ -400,7 +401,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "c03": {
       "id": "c03",
-      "name": "Murali Sample",
+      "name": "Murali Raghavan",
       "gender": "male",
       "gotra": "gautama",
       "tree": "sample-gautama",
@@ -409,7 +410,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "c04": {
       "id": "c04",
-      "name": "Geetha Sample",
+      "name": "Geetha Raghavan",
       "gender": "female",
       "gotra": "gautama",
       "tree": "sample-gautama",
@@ -418,7 +419,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "c05": {
       "id": "c05",
-      "name": "Ashok Sample",
+      "name": "Ashok Raghavan",
       "gender": "male",
       "gotra": "gautama",
       "tree": "sample-gautama",
@@ -427,7 +428,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "c06": {
       "id": "c06",
-      "name": "Chitra Sample",
+      "name": "Chitra Raghavan",
       "gender": "female",
       "gotra": "bharadwaja",
       "tree": "sample-bharadwaja",
@@ -436,7 +437,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "c07": {
       "id": "c07",
-      "name": "Balaji Sample",
+      "name": "Balaji Raghavan",
       "gender": "male",
       "gotra": "gautama",
       "tree": "sample-gautama",
@@ -445,7 +446,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "c08": {
       "id": "c08",
-      "name": "Varun Sample",
+      "name": "Varun Raghavan",
       "gender": "male",
       "gotra": "gautama",
       "tree": "sample-gautama",
@@ -454,7 +455,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "c09": {
       "id": "c09",
-      "name": "Pooja Sample",
+      "name": "Pooja Raghavan",
       "gender": "female",
       "gotra": "gautama",
       "tree": "sample-gautama",
@@ -463,7 +464,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "c10": {
       "id": "c10",
-      "name": "Kiran Sample",
+      "name": "Kiran Raghavan",
       "gender": "male",
       "gotra": "gautama",
       "tree": "sample-gautama",
@@ -472,7 +473,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "c11": {
       "id": "c11",
-      "name": "Sowmya Sample",
+      "name": "Sowmya Raghavan",
       "gender": "female",
       "gotra": "gautama",
       "tree": "sample-gautama",
@@ -482,7 +483,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "c12": {
       "id": "c12",
-      "name": "Rohan Sample",
+      "name": "Rohan Raghavan",
       "gender": "male",
       "gotra": "gautama",
       "tree": "sample-gautama",
@@ -491,7 +492,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "c13": {
       "id": "c13",
-      "name": "Vihaan Sample",
+      "name": "Vihaan Raghavan",
       "gender": "male",
       "gotra": "gautama",
       "tree": "sample-gautama",
@@ -500,7 +501,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "c14": {
       "id": "c14",
-      "name": "Anika Sample",
+      "name": "Anika Raghavan",
       "gender": "female",
       "gotra": "gautama",
       "tree": "sample-gautama",
@@ -509,7 +510,7 @@ export const sampleGraph: FamilyKnowledgeGraph = {
     },
     "c15": {
       "id": "c15",
-      "name": "Mala Sample",
+      "name": "Mala Raghavan",
       "gender": "female",
       "gotra": "gautama",
       "tree": "sample-gautama",
@@ -1329,8 +1330,8 @@ export const sampleGraph: FamilyKnowledgeGraph = {
         "a06"
       ],
       "names": [
-        "Rajan Sample",
-        "Divya Sample"
+        "Rajan Raghavan",
+        "Divya Raghavan"
       ],
       "families": [
         "sample-bharadwaja",
@@ -1344,8 +1345,8 @@ export const sampleGraph: FamilyKnowledgeGraph = {
         "a04"
       ],
       "names": [
-        "Karthik Sample",
-        "Meena Sample"
+        "Karthik Raghavan",
+        "Meena Raghavan"
       ],
       "families": [
         "sample-gautama",
@@ -1359,8 +1360,8 @@ export const sampleGraph: FamilyKnowledgeGraph = {
         "a09"
       ],
       "names": [
-        "Nikhil Sample",
-        "Anitha Sample"
+        "Nikhil Raghavan",
+        "Anitha Raghavan"
       ],
       "families": [
         "sample-kashyapa",
@@ -1374,8 +1375,8 @@ export const sampleGraph: FamilyKnowledgeGraph = {
         "a15"
       ],
       "names": [
-        "Vijay Sample",
-        "Shruti Sample"
+        "Vijay Raghavan",
+        "Shruti Raghavan"
       ],
       "families": [
         "sample-bharadwaja",
@@ -1389,8 +1390,8 @@ export const sampleGraph: FamilyKnowledgeGraph = {
         "b06"
       ],
       "names": [
-        "Gopal Sample",
-        "Vani Sample"
+        "Gopal Raghavan",
+        "Vani Raghavan"
       ],
       "families": [
         "sample-kashyapa",
@@ -1404,8 +1405,8 @@ export const sampleGraph: FamilyKnowledgeGraph = {
         "b12"
       ],
       "names": [
-        "Anand Sample",
-        "Tara Sample"
+        "Anand Raghavan",
+        "Tara Raghavan"
       ],
       "families": [
         "sample-kashyapa",
@@ -1419,8 +1420,8 @@ export const sampleGraph: FamilyKnowledgeGraph = {
         "c06"
       ],
       "names": [
-        "Murali Sample",
-        "Chitra Sample"
+        "Murali Raghavan",
+        "Chitra Raghavan"
       ],
       "families": [
         "sample-gautama",

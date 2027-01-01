@@ -1,4 +1,5 @@
 import type { FamilyKnowledgeGraph } from "./graphTypes";
+import { tamilKinshipTerm } from "./kinship";
 
 type Relation = "spouse" | "parent" | "child";
 
@@ -33,6 +34,8 @@ export interface RelationshipResult {
   path: string[]; // person ids, start..end inclusive
   relations: Relation[]; // one shorter than path
   simpleTerm?: string;
+  /** Tamil kinship term when determinable from path + gender + seniority. */
+  tamilTerm?: string;
   description: string;
 }
 
@@ -113,6 +116,7 @@ export function findRelationship(data: FamilyKnowledgeGraph, startId: string, en
     path,
     relations,
     simpleTerm,
+    tamilTerm: tamilKinshipTerm(data, path, relations),
     description: sentenceParts.join("; "),
   };
 }

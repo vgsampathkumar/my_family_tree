@@ -22,9 +22,14 @@ describe("sampleGraph validity", () => {
     for (const [id, u] of Object.entries(sampleGraph.unions)) expect(u.id).toBe(id);
   });
 
-  it("contains only fictional people (Sample surname, no real names)", () => {
+  it("is framed as the fictional Raghavan family of Thanjavur", () => {
+    expect(sampleGraph.title).toContain("Raghavan family of Thanjavur");
+    expect(sampleGraph.title).toContain("fictional");
+  });
+
+  it("contains only fictional people (Raghavan surname, clearly fictional story)", () => {
     for (const p of Object.values(sampleGraph.people)) {
-      expect(p.name).toContain("Sample");
+      expect(p.name).toContain("Raghavan");
     }
   });
 

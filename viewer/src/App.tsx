@@ -1,5 +1,5 @@
 import { useMemo, useState, useCallback, useReducer, useRef, useEffect } from "react";
-import { ReactFlow, ReactFlowProvider, Background, Controls, MiniMap, MarkerType, type Node, type NodeChangeset } from "@xyflow/react";
+import { ReactFlow, ReactFlowProvider, Background, Controls, MiniMap, MarkerType, useReactFlow, type Node, type NodeChangeset } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type { FamilyKnowledgeGraph, Person, Edge, LayoutMode } from "./graphTypes";
 import { buildLayout, type BuiltGraph, PERSON_WIDTH, PERSON_HEIGHT, UNION_SIZE } from "./layout";
@@ -21,6 +21,9 @@ import { graphReducer, STRUCTURAL_ACTION_TYPES, type GraphAction, type EdgeMatch
 import { findIntegrityIssues } from "./graphIntegrity";
 import { searchPeople } from "./peopleSearch";
 import { sampleGraph } from "./sampleGraph";
+import { AssistantPanel, InsightsPanel } from "./AssistantPanel";
+import { computeInsights } from "./insightEngine";
+import { GuidedTour, TOUR_DONE_KEY, type TourStep } from "./GuidedTour";
 
 const nodeTypes = { person: PersonNode, union: UnionNode };
 
@@ -34,6 +37,27 @@ type Align = "left" | "center" | "right" | "top" | "middle" | "bottom";
 
 function nodeDims(n: Node): { w: number; h: number } {
   return n.type === "union" ? { w: UNION_SIZE, h: UNION_SIZE } : { w: PERSON_WIDTH, h: PERSON_HEIGHT };
+}
+
+/**
+ * First-load camera: frame the eldest generations at a readable zoom
+ * instead of shrinking the whole tree to fit (tiny, unreadable text).
+ * Runs once per loaded graph; the user can zoom/fit freely afterwards.
+ */
+function InitialFit({ graph, graphKey }: { graph: BuiltGraph | null; graphKey: string }) {
+  const { fitView } = useReactFlow();
+  const doneFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!graph || graph.nodes.length === 0 || doneFor.current === graphKey) return;
+    doneFor.current = graphKey;
+    const minY = Math.min(...graph.nodes.map((n) => n.position.y));
+    const topNodes = graph.nodes.filter((n) => n.position.y <= minY + PERSON_HEIGHT * 3.2);
+    const t = setTimeout(() => {
+      fitView({ nodes: topNodes, padding: 0.18, maxZoom: 0.85, duration: 350 });
+    }, 30);
+    return () => clearTimeout(t);
+  }, [graph, graphKey, fitView]);
+  return null;
 }
 
 export default function App() {
@@ -52,11 +76,39 @@ export default function App() {
   const [showStylePanel, setShowStylePanel] = useState(false);
   const [showRelationshipFinder, setShowRelationshipFinder] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [showAssistant, setShowAssistant] = useState(false);
+  const [showInsights, setShowInsights] = useState(false);
+  const [dismissedInsights, setDismissedInsights] = useState<Set<string>>(new Set());
+  const [showTour, setShowTour] = useState(false);
+  const [isSample, setIsSample] = useState(false);
+  const [undoStack, setUndoStack] = useState<FamilyKnowledgeGraph[]>([]);
+  const dataRef = useRef<FamilyKnowledgeGraph | null>(null);
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
 
   const lastActionTypeRef = useRef<GraphAction["type"] | null>(null);
   const dispatch = useCallback((action: GraphAction) => {
     lastActionTypeRef.current = action.type;
+    // Snapshot before every mutation so chat/voice edits (and any other
+    // edit) are one-click reversible. LOAD/NEW_BLANK reset history.
+    if (action.type === "LOAD" || action.type === "NEW_BLANK") {
+      setUndoStack([]);
+    } else if (dataRef.current) {
+      const snapshot = dataRef.current;
+      setUndoStack((prev) => [...prev.slice(-49), snapshot]);
+    }
     rawDispatch(action);
+  }, []);
+
+  const handleUndo = useCallback(() => {
+    setUndoStack((prev) => {
+      const previous = prev[prev.length - 1];
+      if (!previous) return prev;
+      lastActionTypeRef.current = "LOAD";
+      rawDispatch({ type: "LOAD", data: previous });
+      return prev.slice(0, -1);
+    });
   }, []);
 
   useEffect(() => {
@@ -85,9 +137,13 @@ export default function App() {
   }, [data]);
 
   const handleLoad = useCallback((loaded: FamilyKnowledgeGraph, handle: FileSystemFileHandleLike | null) => {
+    setIsSample(false);
     setLoading(true);
     setFileHandle(handle);
-    setSelection(null);
+    // Shareable link: reopen on the person named in #person=<id>.
+    const hashPerson = window.location.hash.match(/#person=([^&]+)/);
+    const hashId = hashPerson ? decodeURIComponent(hashPerson[1]) : null;
+    setSelection(hashId && loaded.people[hashId] ? { kind: "person", id: hashId } : null);
     setActiveGotras(new Set(Object.keys(loaded.gotras)));
     dispatch({ type: "LOAD", data: loaded });
   }, [dispatch]);
@@ -95,6 +151,14 @@ export default function App() {
   const handleSample = useCallback(() => {
     // Deep-clone so edits in the demo never mutate the bundled sample.
     handleLoad(structuredClone(sampleGraph), null);
+    setIsSample(true);
+    let tourDone = false;
+    try {
+      tourDone = localStorage.getItem(TOUR_DONE_KEY) === "1";
+    } catch {
+      tourDone = false;
+    }
+    if (!tourDone) setShowTour(true);
   }, [handleLoad]);
 
   const handleNew = useCallback(() => {
@@ -126,6 +190,21 @@ export default function App() {
     if (!data || !search.trim()) return null;
     return new Set(searchPeople(data.people, search));
   }, [data, search]);
+
+  // Shareable view link (lightweight): selected person lives in the URL
+  // hash (#person=<id>) so a copied link reopens on the same person.
+  // Full state sharing remains a later phase.
+  useEffect(() => {
+    const id = selection?.kind === "person" ? selection.id : null;
+    const next = id ? `#person=${encodeURIComponent(id)}` : "";
+    if (window.location.hash !== next) {
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${next}`);
+    }
+  }, [selection]);
+  const insights = useMemo(
+    () => (data ? computeInsights(data).filter((i) => !dismissedInsights.has(i.id)) : []),
+    [data, dismissedInsights]
+  );
 
   const styledNodes: Node[] = useMemo(() => {
     if (!graph) return [];
@@ -232,6 +311,41 @@ export default function App() {
         ? ({ kind: "edge", match: selectedEdgeMatch, edges: matchedEdges } as const)
         : null;
 
+  const tourSteps: TourStep[] = [
+    {
+      target: '[data-tour="ask"]',
+      title: "Meet the Raghavans of Thanjavur",
+      body: "A fictional family — 50 people, 4 generations, three gothrams. The red dashed lines are marriages bridging gothrams. This button, Ask, is where the magic is: type or speak, and the tree answers.",
+    },
+    {
+      target: '[data-tour="ask"]',
+      title: "Ask how people are related",
+      body: "We just asked for you — see the answer in the chat, with the full path and the Tamil kinship term. Try your own: \u201chow is … related to …?\u201d",
+      onEnter: () => {
+        setShowInsights(false);
+        setShowAssistant(true);
+      },
+    },
+    {
+      target: '[data-tour="insights"]',
+      title: "Insights: discoveries first",
+      body: "The tree notices things for you — marriages bridging gothrams, generations spanned — then gentle checks like missing parents. Nothing here needs fixing to explore.",
+      onEnter: () => {
+        setShowAssistant(false);
+        setShowInsights(true);
+      },
+    },
+    {
+      target: '[data-tour="add-person"]',
+      title: "Now make it yours",
+      body: "Add a person here, or click anyone in the tree to add their spouse, children, and parents. When you're ready, start your own tree — it takes two minutes to see your family take shape.",
+      onEnter: () => {
+        setShowInsights(false);
+        setShowAssistant(false);
+      },
+    },
+  ];
+
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
       <BrandHeader brand={brand} onSetBrand={setBrand} />
@@ -254,7 +368,17 @@ export default function App() {
         )}
         {isEmpty && !addingFirstPerson && (
           <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 4 }}>
-            <button onClick={() => setAddingFirstPerson(true)}>+ Add the first person</button>
+            <div style={{ textAlign: "center", maxWidth: 440, padding: 24, background: "#fff", border: "1px solid #e3e3e3", borderRadius: 14, boxShadow: "0 6px 24px rgba(0,0,0,0.08)" }}>
+              <h3 style={{ marginTop: 0 }}>Start with one person</h3>
+              <p style={{ color: "#555", lineHeight: 1.55 }}>
+                Add yourself or the eldest ancestor you know. Then click any person to add their spouse,
+                children, and parents — or open <strong>Ask</strong> and simply say
+                “add spouse … to …”. The tree grows one relationship at a time.
+              </p>
+              <button onClick={() => setAddingFirstPerson(true)} style={{ fontSize: 16, padding: "9px 18px", borderRadius: 9, border: "none", background: "#1f6f4a", color: "#fff", cursor: "pointer" }}>
+                + Add the first person
+              </button>
+            </div>
           </div>
         )}
         {addingFirstPerson && (
@@ -291,7 +415,24 @@ export default function App() {
         )}
         {showRelationshipFinder && <RelationshipFinderPanel data={data} onClose={() => setShowRelationshipFinder(false)} />}
         {showHelp && <HelpPanel onClose={() => setShowHelp(false)} />}
-        <div style={{ position: "absolute", top: 10, left: 10, zIndex: 5, display: "flex", flexDirection: "column", gap: 8 }}>
+        <div
+          style={{
+            position: "absolute",
+            top: 10,
+            left: 10,
+            zIndex: 5,
+            display: "flex",
+            flexDirection: "column",
+            gap: 8,
+            maxWidth: "min(720px, calc(100% - 20px))",
+            background: "rgba(255,255,255,0.92)",
+            border: "1px solid #e3e3e3",
+            borderRadius: 12,
+            padding: "8px 10px",
+            boxShadow: "0 4px 18px rgba(0,0,0,0.08)",
+            backdropFilter: "blur(4px)",
+          }}
+        >
           <Toolbar
             layoutMode={(data.layoutMode ?? "vertical") as LayoutMode}
             onLayoutModeChange={(mode) => dispatch({ type: "SET_LAYOUT_MODE", mode })}
@@ -300,6 +441,11 @@ export default function App() {
             onToggleStyle={() => setShowStylePanel((v) => !v)}
             onOpenRelationshipFinder={() => setShowRelationshipFinder(true)}
             onOpenHelp={() => setShowHelp(true)}
+            onOpenAssistant={() => setShowAssistant((v) => !v)}
+            onOpenInsights={() => setShowInsights((v) => !v)}
+            insightCount={insights.filter((i) => i.severity !== "discovery").length}
+            onUndo={handleUndo}
+            canUndo={undoStack.length > 0}
             selectedCount={selectedNodeIds.length}
             onAlign={handleAlign}
           />
@@ -323,7 +469,8 @@ export default function App() {
           edges={styledEdges}
           nodeTypes={nodeTypes}
           fitView
-          minZoom={0.02}
+          fitViewOptions={{ padding: 0.18, maxZoom: 0.85 }}
+          minZoom={0.05}
           style={{ backgroundColor: data.styleSettings?.backgroundColor }}
           onNodesChange={onNodesChange}
           onNodeDragStop={(_, node) => dispatch({ type: "SET_POSITION", nodeId: node.id, x: node.position.x, y: node.position.y })}
@@ -339,12 +486,31 @@ export default function App() {
             if (d) setSelection({ kind: "edge", match: { union: d.union, personId: d.personId } });
           }}
         >
+          <InitialFit graph={graph} graphKey={`${data.title ?? ""}:${Object.keys(data.people).length}`} />
           <Background />
           <Controls />
           <MiniMap />
         </ReactFlow>
+        {showInsights && (
+          <InsightsPanel
+            insights={insights}
+            onSelectPerson={(id) => setSelection({ kind: "person", id })}
+            onDismiss={(id) => setDismissedInsights((prev) => new Set(prev).add(id))}
+            onClose={() => setShowInsights(false)}
+          />
+        )}
+        {showAssistant && (
+          <AssistantPanel
+            initialQuestion={isSample ? "How is Aadhya Raghavan related to Rajan Raghavan?" : undefined}
+            data={data}
+            onAction={dispatch}
+            onSelectPerson={(id) => setSelection({ kind: "person", id })}
+            onClose={() => setShowAssistant(false)}
+          />
+        )}
         {panelSelection && (
           <DetailsPanel
+            rightOffset={showAssistant || showInsights ? 392 : 0}
             data={data}
             selection={panelSelection}
             gotra={selectedPerson?.gotra ? data.gotras[selectedPerson.gotra] : undefined}
@@ -361,6 +527,16 @@ export default function App() {
               dispatch({ type: "DELETE_PERSON", id });
               setSelection(null);
             }}
+          />
+        )}
+        {showTour && (
+          <GuidedTour
+            steps={tourSteps}
+            onFinish={() => setShowTour(false)}
+            finalCta={[
+              { label: "+ Add your first person", onClick: () => setAddingPerson(true) },
+              { label: "Start my own tree", onClick: handleNew },
+            ]}
           />
         )}
       </ReactFlowProvider>

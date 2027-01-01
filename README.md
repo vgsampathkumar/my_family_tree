@@ -6,6 +6,8 @@ The app carries two brand names for the same product, chosen to resonate locally
 
 Traditional Western genealogy tools don't model **Gothram inheritance**, **cross-branch marriage bridges**, or **oral-history confidence tracking** well. This project is a small, no-backend viewer for one family's own graph data, built interactively and visually around those concepts.
 
+**Live demo:** [myfamilytree-dusky.vercel.app](https://myfamilytree-dusky.vercel.app) — click **Try sample tree** to explore a fictional 50-person, 4-generation family in one click, no file needed. A 60-second guided tour shows you the assistant, insights, and how to start your own tree.
+
 See [`requirements/requirements_and_implementation_plan.md`](requirements/requirements_and_implementation_plan.md) for the full scoped-down plan, and the [`docs/`](docs) folder for a write-up of each phase as it was implemented.
 
 ## Project status
@@ -20,8 +22,32 @@ See [`requirements/requirements_and_implementation_plan.md`](requirements/requir
 | Phase 5 — Canvas power-tools, relationship finder & onboarding | `phase-7-canvas-power-tools` | See [docs/phase-5-canvas-power-tools.md](docs/phase-5-canvas-power-tools.md) |
 | Phase 6 — Handwritten/multi-format ingestion | *(not built — architecture only)* | See requirements doc, Phase 6 |
 | Phase 7 — Privacy & sharing, accounts | *(not built — architecture only)* | See requirements doc, Phase 7 |
-| Phase 8 — Chat/voice assistant | *(not built — architecture only)* | See requirements doc, Phase 8 |
+| Phase 8 — Chat/voice assistant | *(superseded by Phase 9)* | See requirements doc, Phase 9 |
+| Sample tree, tests & CI | `main` | Synthetic Raghavan sample family, 118 Vitest tests, GitHub Actions CI |
+| Phase 9 — Agentic assistant & self-explanatory UX | `phase-9-agentic-assistant-ui` | See [docs/phase-9-agentic-assistant.md](docs/phase-9-agentic-assistant.md) |
 | Dual branding (Paramparai / Vamsavali) | `phase-8-dual-branding` | See [docs/dual-branding.md](docs/dual-branding.md) |
+
+## Features
+
+- **Try sample tree** — "The Raghavan family of Thanjavur — 4 generations (fictional demo)": 50 invented people across 3 gothrams with cross-gothram marriage bridges, loaded in one click.
+- **Guided tour** — a skippable 60-second spotlight tour on first sample load: Ask → live relationship answer → Insights → start your own tree.
+- **Assistant chat + voice** — type or speak commands ("add person Ravi", "X married Y", "how is X related to Y?"). Deterministic tool layer (`AGENT_TOOLS`) is the ground truth; an open-weights local LLM (Ollama/WebLLM, zero token cost) plugs into the same tools next — it never invents relationships.
+- **Insights** — discoveries first ("7 marriages bridge different gothrams"), then review items: orphans, unlinked parents/spouses, possible duplicates, gothram mismatches, uncertain nodes — each with a suggested next step.
+- **Tamil kinship terms** — relationship answers include the Tamil term where determinable: "…grandparent — in Tamil, Aadhya's Thatha" (Appa/Amma, Periyappa/Chithappa/Athai, Mama, Anna/Akka, and more).
+- **Undo** for every edit (click, chat, or voice), shareable `#person=<id>` links, PNG/JPEG/PDF/JSON export.
+
+## Development
+
+```bash
+cd viewer
+npm install
+npm run dev     # local dev server
+npm test        # Vitest suite (118 tests)
+npm run build   # typecheck + production build
+npm run lint    # oxlint
+```
+
+GitHub Actions CI runs lint, tests, and build on every push and pull request.
 
 ## Privacy
 
@@ -39,11 +65,11 @@ npm install
 npm run dev
 ```
 
-Then open the app in your browser and either open your local (gitignored) data file, or start a new blank tree and build one from scratch — click "? Help" at any time for a walkthrough of "+ Add Person", "+ Connect People", layout presets, canvas styling, and the relationship finder, or select any person for "+ Add Spouse / + Add Child / + Add Parents / Link to Existing Person" actions. Nothing is uploaded anywhere — the file is read (and, in Chrome/Edge, saved back) entirely in your browser. On browsers without the File System Access API, use "Export updated JSON" to download your edits instead.
+Then open the app in your browser and either try the sample tree, open your local (gitignored) data file, or start a new blank tree and build one from scratch. Use 💬 Ask to type or speak commands, ✨ Insights for discoveries and data-quality suggestions, or select any person for "+ Add Spouse / + Add Child / + Add Parents / Link to Existing Person" actions. Nothing is uploaded anywhere — the file is read (and, in Chrome/Edge, saved back) entirely in your browser. On browsers without the File System Access API, use "Export updated JSON" to download your edits instead.
 
 ## Deploying for others to try (e.g. cousins)
 
-The app is 100% static (no backend), so any free static host works. The quickest path is Vercel:
+The app is 100% static (no backend) and is deployed on Vercel at [myfamilytree-dusky.vercel.app](https://myfamilytree-dusky.vercel.app); pushes to `main` auto-deploy. To deploy your own copy:
 
 1. Go to [vercel.com](https://vercel.com) and sign in with your GitHub account (this requires your own GitHub authorization — not something that can be done on your behalf).
 2. **Add New → Project**, import `vgsampathkumar/my_family_tree`.
