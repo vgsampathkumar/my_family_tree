@@ -52,7 +52,6 @@ export function DetailsPanel({
   onAddParents,
   onLinkExisting,
   onDeletePerson,
-  rightOffset = 0,
 }: {
   data: FamilyKnowledgeGraph;
   selection: Selection;
@@ -67,8 +66,6 @@ export function DetailsPanel({
   onAddParents: (personId: string, father: NewPersonInput, mother: NewPersonInput) => void;
   onLinkExisting: (personId: string, otherId: string, relation: LinkRelation) => void;
   onDeletePerson: (id: string) => void;
-  /** Shift left so chat/insights panels never cover the details. */
-  rightOffset?: number;
 }) {
   const [modal, setModal] = useState<Modal>(null);
   const [pendingFather, setPendingFather] = useState<NewPersonInput | null>(null);
@@ -84,7 +81,7 @@ export function DetailsPanel({
       .filter((id) => id !== match.personId)
       .map((id) => data.people[id]?.name || id);
     return (
-      <div style={{ ...panelStyle, right: rightOffset }} key={`${match.union ?? "direct"}-${match.personId}`}>
+      <div style={panelStyle} key={`${match.union ?? "direct"}-${match.personId}`}>
         <button onClick={onClose} style={{ float: "right" }}>
           ✕
         </button>
@@ -132,7 +129,7 @@ export function DetailsPanel({
         </div>
       ));
     return (
-      <div style={{ ...panelStyle, right: rightOffset }} key={union.id}>
+      <div style={panelStyle} key={union.id}>
         <button onClick={onClose} style={{ float: "right" }}>
           ✕
         </button>
@@ -172,7 +169,7 @@ export function DetailsPanel({
   }
 
   return (
-    <div style={{ ...panelStyle, right: rightOffset }} key={person.id}>
+    <div style={panelStyle} key={person.id}>
       <button onClick={onClose} style={{ float: "right" }}>
         ✕
       </button>

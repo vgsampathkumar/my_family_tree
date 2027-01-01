@@ -1,4 +1,43 @@
+import type { CSSProperties } from "react";
 import type { LayoutMode } from "./graphTypes";
+import { MenuDivider, MenuItem, OverflowMenu } from "./OverflowMenu";
+
+// Simplified toolbar (Phase 10 step 3, from demo friction): three primary
+// actions carry the visual weight — Ask, Insights, Add Person — plus a
+// quiet Undo. Everything else (connect, relationship finder, layout,
+// style, help) is one click away under "More ▾" instead of competing as
+// equal-weight buttons that wrapped into a second row. Alignment controls
+// stay contextual: they only appear when 2+ nodes are selected.
+
+const primaryStyle: CSSProperties = {
+  border: "none",
+  background: "#1f6f4a",
+  color: "#fff",
+  borderRadius: 8,
+  padding: "7px 14px",
+  fontSize: 14,
+  fontWeight: 600,
+  cursor: "pointer",
+  whiteSpace: "nowrap",
+};
+
+const secondaryPrimaryStyle: CSSProperties = {
+  ...primaryStyle,
+  background: "#e6f4ec",
+  color: "#14532d",
+  border: "1px solid #b9dcc7",
+};
+
+const quietStyle: CSSProperties = {
+  border: "1px solid #d5d5d5",
+  background: "#fff",
+  color: "#444",
+  borderRadius: 8,
+  padding: "6px 10px",
+  fontSize: 14,
+  cursor: "pointer",
+  whiteSpace: "nowrap",
+};
 
 export function Toolbar({
   layoutMode,
@@ -31,51 +70,113 @@ export function Toolbar({
   selectedCount: number;
   onAlign: (align: "left" | "center" | "right" | "top" | "middle" | "bottom") => void;
 }) {
+  const alignButtons: { align: "left" | "center" | "right" | "top" | "middle" | "bottom"; glyph: string; label: string }[] = [
+    { align: "left", glyph: "⬅", label: "Align left" },
+    { align: "center", glyph: "↔", label: "Align center" },
+    { align: "right", glyph: "➡", label: "Align right" },
+    { align: "top", glyph: "⬆", label: "Align top" },
+    { align: "middle", glyph: "↕", label: "Align middle" },
+    { align: "bottom", glyph: "⬇", label: "Align bottom" },
+  ];
+
   return (
-    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-      <button onClick={onOpenHelp} title="How to use this app">
-        ? Help
-      </button>
-      <button data-tour="add-person" onClick={onAddPerson}>+ Add Person</button>
-      <button onClick={onConnectPeople}>+ Connect People</button>
-      <select value={layoutMode} onChange={(e) => onLayoutModeChange(e.target.value as LayoutMode)} title="Automatic layout preset">
-        <option value="vertical">Vertical tree</option>
-        <option value="horizontal">Horizontal tree</option>
-        <option value="hybrid">Hybrid tree</option>
-      </select>
-      <button onClick={onToggleStyle}>Style</button>
-      <button onClick={onOpenRelationshipFinder}>How are they related?</button>
-      <button data-tour="ask" onClick={onOpenAssistant} title="Type or speak: add people, connect relatives, ask how two people are related">
-        💬 Ask
-      </button>
-      <button data-tour="insights" onClick={onOpenInsights} title="Things in this tree that need attention">
-        ✨ Insights{insightCount > 0 ? ` (${insightCount})` : ""}
-      </button>
-      <button onClick={onUndo} disabled={!canUndo} title="Undo the last change">
-        ↩ Undo
-      </button>
+    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }} role="toolbar" aria-label="Family tree actions">
+        <button
+          data-tour="ask"
+          onClick={onOpenAssistant}
+          title="Type or speak: add people, connect relatives, ask how two people are related"
+          aria-label="Ask the assistant"
+          style={primaryStyle}
+        >
+          💬 Ask
+        </button>
+        <button
+          data-tour="insights"
+          onClick={onOpenInsights}
+          title="Things in this tree that need attention"
+          aria-label={insightCount > 0 ? `Insights, ${insightCount} to review` : "Insights"}
+          style={secondaryPrimaryStyle}
+        >
+          ✨ Insights{insightCount > 0 ? ` (${insightCount})` : ""}
+        </button>
+        <button data-tour="add-person" onClick={onAddPerson} aria-label="Add a person" style={quietStyle}>
+          + Add Person
+        </button>
+        <button
+          onClick={onUndo}
+          disabled={!canUndo}
+          title="Undo the last change"
+          aria-label="Undo the last change"
+          style={{ ...quietStyle, opacity: canUndo ? 1 : 0.45, cursor: canUndo ? "pointer" : "default" }}
+        >
+          ↩ Undo
+        </button>
+        <OverflowMenu label="More" ariaLabel="More actions" title="Connect people, layout, style, help">
+          {(close) => (
+            <>
+              <MenuItem
+                onClick={() => {
+                  close();
+                  onConnectPeople();
+                }}
+              >
+                + Connect People
+              </MenuItem>
+              <MenuItem
+                onClick={() => {
+                  close();
+                  onOpenRelationshipFinder();
+                }}
+              >
+                How are they related?
+              </MenuItem>
+              <MenuDivider />
+              <label style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 9px", fontSize: 14, color: "#222" }}>
+                Layout
+                <select
+                  value={layoutMode}
+                  onChange={(e) => onLayoutModeChange(e.target.value as LayoutMode)}
+                  title="Automatic layout preset"
+                  aria-label="Automatic layout preset"
+                  style={{ flex: 1, padding: "4px 6px", borderRadius: 6, border: "1px solid #ccc" }}
+                >
+                  <option value="vertical">Vertical tree</option>
+                  <option value="horizontal">Horizontal tree</option>
+                  <option value="hybrid">Hybrid tree</option>
+                </select>
+              </label>
+              <MenuItem
+                onClick={() => {
+                  close();
+                  onToggleStyle();
+                }}
+              >
+                Style…
+              </MenuItem>
+              <MenuDivider />
+              <MenuItem
+                onClick={() => {
+                  close();
+                  onOpenHelp();
+                }}
+                title="How to use this app"
+              >
+                ? Help
+              </MenuItem>
+            </>
+          )}
+        </OverflowMenu>
+      </div>
       {selectedCount >= 2 && (
-        <span style={{ display: "flex", gap: 4, marginLeft: 8, alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 4, alignItems: "center" }} role="toolbar" aria-label="Align selected people">
           <span style={{ fontSize: 12, color: "#555" }}>{selectedCount} selected:</span>
-          <button onClick={() => onAlign("left")} title="Align left">
-            ⬅
-          </button>
-          <button onClick={() => onAlign("center")} title="Align center">
-            ↔
-          </button>
-          <button onClick={() => onAlign("right")} title="Align right">
-            ➡
-          </button>
-          <button onClick={() => onAlign("top")} title="Align top">
-            ⬆
-          </button>
-          <button onClick={() => onAlign("middle")} title="Align middle">
-            ↕
-          </button>
-          <button onClick={() => onAlign("bottom")} title="Align bottom">
-            ⬇
-          </button>
-        </span>
+          {alignButtons.map(({ align, glyph, label }) => (
+            <button key={align} onClick={() => onAlign(align)} title={label} aria-label={label} style={{ ...quietStyle, padding: "3px 8px" }}>
+              {glyph}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );

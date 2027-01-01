@@ -4,6 +4,7 @@ import { toPng } from "html-to-image";
 import jsPDF from "jspdf";
 import type { FamilyKnowledgeGraph, Gotra } from "./graphTypes";
 import type { FileSystemFileHandleLike } from "./FileLoader";
+import { MenuDivider, MenuItem, OverflowMenu } from "./OverflowMenu";
 
 const IMAGE_WIDTH = 2400;
 const IMAGE_HEIGHT = 1600;
@@ -174,32 +175,97 @@ export function ExportControls({
     }
   }
 
+  // Progressive disclosure (Phase 10 step 3): export formats and Reset
+  // Layout live under one "Export ▾" menu instead of a second toolbar row
+  // of equal-weight buttons. Save stays visible when a file is open —
+  // it is the one export-adjacent action people need repeatedly.
   return (
-    <div style={{ display: "flex", gap: 8, flexDirection: "column" }}>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {fileHandle ? (
-          <button onClick={saveToFile} disabled={busy !== null}>
-            {busy === "save" ? "Saving…" : saved ? "Saved ✓" : "Save"}
-          </button>
-        ) : (
-          <button onClick={exportJson} disabled={busy !== null}>
-            {busy === "json" ? "Exporting…" : "Export updated JSON"}
-          </button>
+    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+      {fileHandle && (
+        <button
+          onClick={saveToFile}
+          disabled={busy !== null}
+          aria-label="Save changes to your family graph file"
+          style={{
+            border: "1px solid #b9dcc7",
+            background: "#e6f4ec",
+            color: "#14532d",
+            borderRadius: 8,
+            padding: "6px 12px",
+            fontSize: 14,
+            fontWeight: 600,
+            cursor: "pointer",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {busy === "save" ? "Saving…" : saved ? "Saved ✓" : "Save"}
+        </button>
+      )}
+      <OverflowMenu
+        label={busy !== null && busy !== "save" ? "Exporting…" : "⬇ Export"}
+        ariaLabel="Export and layout options"
+        title="Download this tree as JSON, PNG, JPEG, or PDF"
+        disabled={busy !== null}
+      >
+        {(close) => (
+          <>
+            {!fileHandle && (
+              <MenuItem
+                disabled={busy !== null}
+                onClick={() => {
+                  close();
+                  exportJson();
+                }}
+              >
+                Export updated JSON
+              </MenuItem>
+            )}
+            <MenuItem
+              disabled={busy !== null}
+              onClick={() => {
+                close();
+                void exportPng();
+              }}
+            >
+              Export PNG
+            </MenuItem>
+            <MenuItem
+              disabled={busy !== null}
+              onClick={() => {
+                close();
+                void exportJpeg();
+              }}
+            >
+              Export JPEG
+            </MenuItem>
+            <MenuItem
+              disabled={busy !== null}
+              onClick={() => {
+                close();
+                void exportPdf();
+              }}
+            >
+              Export PDF
+            </MenuItem>
+            <MenuDivider />
+            <MenuItem
+              disabled={busy !== null}
+              title="Clear manual drag positions and re-run automatic layout"
+              onClick={() => {
+                close();
+                onResetLayout();
+              }}
+            >
+              Reset Layout
+            </MenuItem>
+          </>
         )}
-        <button onClick={exportPng} disabled={busy !== null}>
-          {busy === "png" ? "Exporting…" : "Export PNG"}
-        </button>
-        <button onClick={exportJpeg} disabled={busy !== null}>
-          {busy === "jpeg" ? "Exporting…" : "Export JPEG"}
-        </button>
-        <button onClick={exportPdf} disabled={busy !== null}>
-          {busy === "pdf" ? "Exporting…" : "Export PDF"}
-        </button>
-        <button onClick={onResetLayout} disabled={busy !== null} title="Clear manual drag positions and re-run automatic layout">
-          Reset Layout
-        </button>
-      </div>
-      {error && <span style={{ color: "#c0392b", fontSize: 12, background: "#fff", padding: 4 }}>{error}</span>}
+      </OverflowMenu>
+      {error && (
+        <span role="alert" style={{ color: "#c0392b", fontSize: 12, background: "#fff", padding: 4 }}>
+          {error}
+        </span>
+      )}
     </div>
   );
 }
