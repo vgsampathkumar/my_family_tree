@@ -8,6 +8,12 @@ Traditional Western genealogy tools don't model **Gothram inheritance**, **cross
 
 **Live demo:** [myfamilytree-dusky.vercel.app](https://myfamilytree-dusky.vercel.app) — click **Try sample tree** to explore a fictional 50-person, 4-generation family in one click, no file needed. A 60-second guided tour shows you the assistant, insights, and how to start your own tree.
 
+## Demo video
+
+[![Paramparai demo — notebook to living tree](demo/paramparai-demo-poster.jpg)](demo/paramparai-demo.mp4)
+
+**[▶ Watch the 78-second demo](demo/paramparai-demo.mp4)** — a handwritten notebook page is read by Paramparai, checked in human review, built into an interactive tree, and then asked *"How is Karthikeyan related to K. Devanathan?"* → *"…in Tamil, Karthikeyan's Thatha"*, finishing on Insights. Captions are burned in ([SRT sidecar](demo/paramparai-demo.srt)); script/storyboard in [demo/DEMO-SCRIPT.md](demo/DEMO-SCRIPT.md). The video lives in this repo at `demo/paramparai-demo.mp4` (~1.9 MB); once this branch is pushed/merged it is also reachable on GitHub at `https://github.com/vgsampathkumar/my_family_tree/blob/main/demo/paramparai-demo.mp4`.
+
 See [`requirements/requirements_and_implementation_plan.md`](requirements/requirements_and_implementation_plan.md) for the full scoped-down plan, and the [`docs/`](docs) folder for a write-up of each phase as it was implemented.
 
 ## Project status

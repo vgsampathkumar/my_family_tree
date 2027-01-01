@@ -132,6 +132,14 @@ export function FileLoader({
             device only, never uploaded.
           </span>
           <button style={plainBtn} onClick={onHandwritten}>📷 Have a handwritten tree?</button>
+          <a
+            href="https://github.com/vgsampathkumar/my_family_tree/blob/main/demo/paramparai-demo.mp4"
+            target="_blank"
+            rel="noreferrer"
+            style={{ fontSize: 13, color: "#7a4a1e" }}
+          >
+            ▶ Watch the 78-second demo video
+          </a>
         </div>
         <div style={card}>
           <div style={{ fontSize: 28 }} aria-hidden>✏️</div>
