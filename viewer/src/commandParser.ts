@@ -196,7 +196,8 @@ export function parseCommand(data: FamilyKnowledgeGraph, rawInput: string): Comm
         selectPersonId: a.id,
       };
     }
-    const term = rel.simpleTerm ? `${bName} is ${aName}'s ${rel.simpleTerm.toLowerCase()}. ` : "";
+    const tamil = rel.tamilTerm ? ` — in Tamil, ${aName}'s ${rel.tamilTerm}` : "";
+    const term = rel.simpleTerm ? `${bName} is ${aName}'s ${rel.simpleTerm.toLowerCase()}${tamil}. ` : "";
     return { kind: "answer", reply: `${term}Path: ${rel.description}.`, selectPersonId: b.id };
   }
 

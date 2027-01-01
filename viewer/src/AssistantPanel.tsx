@@ -44,11 +44,14 @@ export function AssistantPanel({
   onAction,
   onSelectPerson,
   onClose,
+  initialQuestion,
 }: {
   data: FamilyKnowledgeGraph;
   onAction: (action: GraphAction) => void;
   onSelectPerson: (id: string) => void;
   onClose: () => void;
+  /** Pre-filled + auto-asked once (guided tour demo question). */
+  initialQuestion?: string;
 }) {
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -65,6 +68,15 @@ export function AssistantPanel({
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages]);
+
+  const askedInitial = useRef(false);
+  useEffect(() => {
+    if (initialQuestion && !askedInitial.current) {
+      askedInitial.current = true;
+      submit(initialQuestion);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuestion]);
 
   function submit(text: string) {
     const trimmed = text.trim();
@@ -205,6 +217,7 @@ export function AssistantPanel({
 }
 
 const SEVERITY_STYLE: Record<Insight["severity"], { label: string; color: string; bg: string }> = {
+  discovery: { label: "✨ Discovery", color: "#1f6f4a", bg: "#e6f4ec" },
   action: { label: "Needs action", color: "#8c2b12", bg: "#fdeee8" },
   review: { label: "Review", color: "#7a5b00", bg: "#fff6da" },
   info: { label: "Info", color: "#33546d", bg: "#eaf2f8" },
@@ -251,7 +264,7 @@ export function InsightsPanel({
       <p style={{ margin: 0, padding: "8px 14px", fontSize: 13, color: "#555" }}>{summarizeInsights(insights)}</p>
       <div style={{ overflowY: "auto", padding: "0 12px 12px", display: "flex", flexDirection: "column", gap: 8 }}>
         {insights.length === 0 && (
-          <p style={{ fontSize: 14, color: "#1f6f4a" }}>✓ Nothing needs attention. Everyone is connected and consistent.</p>
+          <p style={{ fontSize: 14, color: "#1f6f4a" }}>✓ Nothing to flag yet. As the tree grows, discoveries and gentle checks will appear here.</p>
         )}
         {insights.map((insight) => {
           const sev = SEVERITY_STYLE[insight.severity];

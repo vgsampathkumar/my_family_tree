@@ -57,7 +57,7 @@ export function RelationshipFinderPanel({ data, onClose }: { data: FamilyKnowled
           <div style={{ borderTop: "1px solid #eee", paddingTop: 10 }}>
             {result.found ? (
               <>
-                {result.simpleTerm && <div style={{ fontWeight: 700, fontSize: 15 }}>{result.simpleTerm}</div>}
+                {result.simpleTerm && <div style={{ fontWeight: 700, fontSize: 15 }}>{result.simpleTerm}{result.tamilTerm ? ` · ${result.tamilTerm}` : ""}</div>}
                 <div style={{ fontSize: 12, color: "#555", marginTop: 4 }}>{result.description}</div>
               </>
             ) : (

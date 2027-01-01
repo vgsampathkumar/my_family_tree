@@ -10,6 +10,8 @@ import type { FamilyKnowledgeGraph } from "./graphTypes";
 // commandParser.ts), never by inventing its own.
 
 export type InsightKind =
+  | "discovery-bridges"
+  | "discovery-generations"
   | "orphan"
   | "missing-parents"
   | "missing-spouse"
@@ -20,7 +22,8 @@ export type InsightKind =
   | "uncertain"
   | "placeholder";
 
-export type InsightSeverity = "action" | "review" | "info";
+/** Discoveries lead: celebrate what the tree reveals before listing fixes. */
+export type InsightSeverity = "discovery" | "action" | "review" | "info";
 
 export interface Insight {
   /** Stable id so the UI can remember dismissals across re-renders. */
@@ -34,7 +37,7 @@ export interface Insight {
   suggestion: string;
 }
 
-const SEVERITY_ORDER: Record<InsightSeverity, number> = { action: 0, review: 1, info: 2 };
+const SEVERITY_ORDER: Record<InsightSeverity, number> = { discovery: 0, action: 1, review: 2, info: 3 };
 
 function normalizeName(name: string): string {
   return name
@@ -158,6 +161,9 @@ export function computeInsights(data: FamilyKnowledgeGraph): Insight[] {
     }
   }
 
+  const sameGothramCouples: { a: (typeof people)[number]; b: (typeof people)[number]; gotraName: string }[] = [];
+  const bridgeCouples: { a: (typeof people)[number]; b: (typeof people)[number] }[] = [];
+
   // Single-partner unions with children: one parent is missing.
   for (const u of Object.values(data.unions)) {
     const partners = u.partners ?? [];
@@ -177,20 +183,15 @@ export function computeInsights(data: FamilyKnowledgeGraph): Insight[] {
       }
     }
 
-    // Same-gothram marriage: traditionally avoided in many communities, so
-    // worth a human check (it may also just be a data-entry slip).
+    // Same-gothram marriages are collected and reported as ONE review
+    // card (below) so they never dominate the panel.
     if (partners.length >= 2) {
       const [a, b] = partners.map((id) => data.people[id]);
       if (a?.gotra && b?.gotra && a.gotra === b.gotra && data.gotras[a.gotra]) {
-        insights.push({
-          id: `same-gothram-marriage:${u.id}`,
-          kind: "same-gothram-marriage",
-          severity: "review",
-          title: `${a.name} and ${b.name} share the ${data.gotras[a.gotra].name} gothram`,
-          detail: "Same-gothram marriages are traditionally uncommon — worth verifying this is correct and not a data slip.",
-          personIds: [a.id, b.id],
-          suggestion: "Verify both gothrams with family; correct whichever is wrong.",
-        });
+        sameGothramCouples.push({ a, b, gotraName: data.gotras[a.gotra].name });
+      }
+      if (a?.gotra && b?.gotra && a.gotra !== b.gotra && data.gotras[a.gotra] && data.gotras[b.gotra]) {
+        bridgeCouples.push({ a, b });
       }
     }
 
@@ -215,6 +216,65 @@ export function computeInsights(data: FamilyKnowledgeGraph): Insight[] {
         }
       }
     }
+  }
+
+  // --- Discoveries first: what the tree reveals, before corrections. ---
+  if (bridgeCouples.length > 0) {
+    const pairs = bridgeCouples
+      .slice(0, 4)
+      .map(({ a, b }) => `${a.name} (${data.gotras[a.gotra!].name}) ↔ ${b.name} (${data.gotras[b.gotra!].name})`)
+      .join("; ");
+    insights.push({
+      id: "discovery:bridges",
+      kind: "discovery-bridges",
+      severity: "discovery",
+      title: `${bridgeCouples.length} marriage${bridgeCouples.length === 1 ? "" : "s"} bridge different gothrams`,
+      detail: `The red dashed lines on the canvas are these bridges: ${pairs}${bridgeCouples.length > 4 ? `; and ${bridgeCouples.length - 4} more` : ""}.`,
+      personIds: bridgeCouples.flatMap(({ a, b }) => [a.id, b.id]),
+      suggestion: "Click a name to see that branch, or ask: \u201chow is … related to …?\u201d across a bridge.",
+    });
+  }
+
+  // Longest parent chain = generations present.
+  const parentsOf = new Map<string, string[]>();
+  for (const e of data.edges) {
+    if (e.type === "child_of") parentsOf.set(e.from, [...(parentsOf.get(e.from) ?? []), e.to]);
+  }
+  const depthMemo = new Map<string, number>();
+  const depthOf = (id: string, seen: Set<string>): number => {
+    if (depthMemo.has(id)) return depthMemo.get(id)!;
+    if (seen.has(id)) return 0;
+    seen.add(id);
+    const parents = parentsOf.get(id) ?? [];
+    const d = parents.length === 0 ? 1 : 1 + Math.max(...parents.map((p) => depthOf(p, seen)));
+    depthMemo.set(id, d);
+    return d;
+  };
+  const generations = Math.max(...people.map((p) => depthOf(p.id, new Set())));
+  if (generations >= 3) {
+    insights.push({
+      id: "discovery:generations",
+      kind: "discovery-generations",
+      severity: "discovery",
+      title: `${generations} generations in one connected tree`,
+      detail: `${people.length} people across ${Object.keys(data.gotras).length} gothram${Object.keys(data.gotras).length === 1 ? "" : "s"}, from the eldest ancestors down to the youngest children.`,
+      personIds: [people[0].id],
+      suggestion: "Export a PNG/PDF poster of the whole tree, or ask how the youngest is related to the eldest.",
+    });
+  }
+
+  if (sameGothramCouples.length > 0) {
+    insights.push({
+      id: "same-gothram-marriage:all",
+      kind: "same-gothram-marriage",
+      severity: "review",
+      title: `${sameGothramCouples.length} couple${sameGothramCouples.length === 1 ? "" : "s"} share a gothram — worth a check`,
+      detail:
+        sameGothramCouples.map(({ a, b, gotraName }) => `${a.name} & ${b.name} (${gotraName})`).join("; ") +
+        ". Same-gothram marriages are traditionally uncommon — this may be correct, or a data slip.",
+      personIds: sameGothramCouples.flatMap(({ a, b }) => [a.id, b.id]),
+      suggestion: "Verify these gothrams with family; correct whichever is wrong.",
+    });
   }
 
   // Possible duplicates: identical normalised names, alias collisions, or
@@ -253,10 +313,11 @@ export function computeInsights(data: FamilyKnowledgeGraph): Insight[] {
 }
 
 export function summarizeInsights(insights: Insight[]): string {
-  if (insights.length === 0) return "No issues found — the tree looks consistent.";
-  const counts = { action: 0, review: 0, info: 0 } as Record<InsightSeverity, number>;
+  if (insights.length === 0) return "Nothing to flag yet — add people and insights will appear here.";
+  const counts = { discovery: 0, action: 0, review: 0, info: 0 } as Record<InsightSeverity, number>;
   for (const i of insights) counts[i.severity]++;
   const parts: string[] = [];
+  if (counts.discovery) parts.push(`${counts.discovery} ${counts.discovery === 1 ? "discovery" : "discoveries"}`);
   if (counts.action) parts.push(`${counts.action} need${counts.action === 1 ? "s" : ""} action`);
   if (counts.review) parts.push(`${counts.review} to review`);
   if (counts.info) parts.push(`${counts.info} for information`);

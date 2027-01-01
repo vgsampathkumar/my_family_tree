@@ -36,7 +36,7 @@ export function Toolbar({
       <button onClick={onOpenHelp} title="How to use this app">
         ? Help
       </button>
-      <button onClick={onAddPerson}>+ Add Person</button>
+      <button data-tour="add-person" onClick={onAddPerson}>+ Add Person</button>
       <button onClick={onConnectPeople}>+ Connect People</button>
       <select value={layoutMode} onChange={(e) => onLayoutModeChange(e.target.value as LayoutMode)} title="Automatic layout preset">
         <option value="vertical">Vertical tree</option>
@@ -45,10 +45,10 @@ export function Toolbar({
       </select>
       <button onClick={onToggleStyle}>Style</button>
       <button onClick={onOpenRelationshipFinder}>How are they related?</button>
-      <button onClick={onOpenAssistant} title="Type or speak: add people, connect relatives, ask how two people are related">
+      <button data-tour="ask" onClick={onOpenAssistant} title="Type or speak: add people, connect relatives, ask how two people are related">
         💬 Ask
       </button>
-      <button onClick={onOpenInsights} title="Things in this tree that need attention">
+      <button data-tour="insights" onClick={onOpenInsights} title="Things in this tree that need attention">
         ✨ Insights{insightCount > 0 ? ` (${insightCount})` : ""}
       </button>
       <button onClick={onUndo} disabled={!canUndo} title="Undo the last change">

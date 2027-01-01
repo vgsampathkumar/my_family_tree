@@ -96,7 +96,7 @@ export function FileLoader({
           <div style={{ fontSize: 28 }} aria-hidden>🌳</div>
           <strong>See it in action</strong>
           <span style={{ color: "#555", fontSize: 14, lineHeight: 1.5 }}>
-            A fictional 50-person, three-gothram family. Click anyone, ask how people are related, try adding relatives.
+            Meet the Raghavans of Thanjavur — a fictional family, 50 people, 4 generations, three gothrams. Click anyone, ask how people are related, try adding relatives.
           </span>
           <button style={primaryBtn} onClick={onSample}>Try sample tree</button>
         </div>
