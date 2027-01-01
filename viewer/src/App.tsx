@@ -24,6 +24,7 @@ import { sampleGraph } from "./sampleGraph";
 import { AssistantPanel, InsightsPanel } from "./AssistantPanel";
 import { computeInsights } from "./insightEngine";
 import { GuidedTour, TOUR_DONE_KEY, type TourStep } from "./GuidedTour";
+import { HandwrittenIngestion } from "./handwritten/HandwrittenIngestion";
 
 const nodeTypes = { person: PersonNode, union: UnionNode };
 
@@ -81,6 +82,7 @@ export default function App() {
   const [dismissedInsights, setDismissedInsights] = useState<Set<string>>(new Set());
   const [showTour, setShowTour] = useState(false);
   const [isSample, setIsSample] = useState(false);
+  const [showHandwritten, setShowHandwritten] = useState(false);
   const [undoStack, setUndoStack] = useState<FamilyKnowledgeGraph[]>([]);
   const dataRef = useRef<FamilyKnowledgeGraph | null>(null);
   useEffect(() => {
@@ -277,7 +279,24 @@ export default function App() {
       <div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
         <BrandHeader brand={brand} onSetBrand={setBrand} />
         <div style={{ flex: 1, minHeight: 0 }}>
-          <FileLoader onLoad={handleLoad} onNew={handleNew} onSample={handleSample} />
+          {showHandwritten ? (
+            <HandwrittenIngestion
+              onCancel={() => setShowHandwritten(false)}
+              onBuild={(graph) => {
+                // Confirmed review enters through the same LOAD path as a
+                // JSON file or the sample tree (FR-40).
+                setShowHandwritten(false);
+                handleLoad(graph, null);
+              }}
+            />
+          ) : (
+            <FileLoader
+              onLoad={handleLoad}
+              onNew={handleNew}
+              onSample={handleSample}
+              onHandwritten={() => setShowHandwritten(true)}
+            />
+          )}
         </div>
       </div>
     );

@@ -165,3 +165,47 @@ Voice ──────┘   LLM tool-calling (M2) ─────┤
 * **M1 — Foundation (this branch, done):** insight engine + panel with dismissals; chat panel with deterministic command parser routed through reducer actions; voice input with fallback; landing/empty-state UX pass; undo. Accept: unit tests for insight engine and parser; build/lint/tests green; sample tree shows insights and answers relationship questions by chat and voice in Chrome.
 * **M2 — Local LLM:** Ollama adapter with model picker and connection status; tool-calling loop constrained to AGENT_TOOLS with schema validation of every call; WebLLM fallback spike; voice-privacy disclosure. Accept: free-form phrasings ("my cousin Ravi's wife is Meena, add her") resolve to correct tool calls on a test script; with Ollama stopped, rule parser still works; no network calls except localhost/model download.
 * **M3 — Proactive agent:** FR-32 suggestions, multi-step plans ("add Ravi, his wife Meena, and their daughter Ananya") executed as a reviewed batch with single undo, spoken replies (opt-in). Accept: batch plan shown before applying; one undo reverts the whole batch.
+
+---
+
+## Phase 10: Handwritten Family-Tree Photo Ingestion (in progress, branch `phase-10-handwritten-ingestion`)
+
+Added 2027-01-01. This phase builds the ingestion experience sketched as FR-20/Phase 6, but with the Phase 9 privacy stance: **local / open-weights models only by default** — no cloud vision API, no backend holding a key, no per-token cost, and a family's notebook photo never leaves the device. It supersedes the Phase 6 "serverless function + vision-LLM API key" architecture; that option is explicitly rejected as the default for the same reasons as FR-28/FR-31.
+
+### Vision
+
+Many families' trees exist only as a handwritten notebook page — names in Tamil and English, lines drawn between couples and down to children, years and gothram scribbled in the margin. The landing screen offers "📷 Have a handwritten tree?": the user sees a realistic sample notebook page, watches Paramparai read it, reviews every extracted person and relationship (correcting names, excluding mistakes), and only then is an interactive tree built. The same review screen is the destination for a real uploaded photo, whatever extractor produced the draft.
+
+### Functional requirements (continuing FR numbering)
+
+* **FR-37 Handwritten Ingestion Entry Point:** The landing screen carries a fourth card, "📷 Have a handwritten tree?", alongside sample / open-file / start-blank. It opens the ingestion flow: (1) sample notebook view, (2) "Watch Paramparai read it" extraction, (3) human review, (4) interactive tree. The user's own photo can be chosen from the same flow.
+* **FR-38 Bundled Sample Notebook:** A realistic, clearly fictional handwritten notebook page ships with the app (programmatically generated SVG: ruled paper, margin line, shaky handwriting-style text with per-name rotation/jitter, Tamil + English names, hand-drawn connecting lines, marginalia, a crossed-out correction; 12–18 fictional people across 3–4 generations). Its structured extraction (the same people/relationships, with per-item confidence) is bundled alongside it, so the demo extraction is honest sample data — labelled as such in the UI — not a claim that OCR ran.
+* **FR-39 Extractor Provider Interface:** All extraction goes through one typed `ExtractorProvider` interface (`extract(input) → ExtractionResult` with people, relationships, per-item confidence, warnings, and a status). Providers: `sample` (bundled data, FR-38), `tesseract` (in-browser OCR, integration point), `vision-llm-ollama` (open-weights vision model on the user's own machine via localhost Ollama), `webllm` (in-browser WebGPU model, integration point). Provider output is untrusted: it is normalized/validated (confidence clamped to 0–1, dangling/self/duplicate relationships dropped with warnings) before it ever reaches review.
+* **FR-40 Human Review Before Anything Is Built (never silently trust):** Extraction NEVER creates a tree directly. The review screen lists every extracted person (editable name, Tamil name, birth year, gender, confidence badge, include/exclude toggle, confirm/correct affordance) and every extracted relationship (spouse / parent–child, confidence, include/exclude), with low-confidence items visually flagged for a second look. Validation blocks building while an included person has an empty name, an included relationship points at an excluded/missing person, or no person is included. Only the user's explicit "Build my tree" commits, via the existing `LOAD` reducer path — the resulting graph is an ordinary editable tree (search, insights, Ask, export all work unchanged).
+* **FR-41 Privacy — Local/Open-Weights Only:** A photo is processed on-device (sample data, in-browser OCR/WebLLM) or by a model on the user's own machine (Ollama on localhost; non-localhost endpoints are refused). No upload, no analytics, no cloud API key. UI copy states this where the photo is chosen. Any future opt-in cloud extractor must be off by default with an explicit privacy warning (same rule as FR-28).
+* **FR-42 Honest Degradation for Real Uploads (never fake OCR):** Uploading a real photo runs the provider interface; if no local model is configured/reachable, the app says so plainly and guides the user into manual review entry — the same review screen, where they type the people and relationships they can see in their photo (shown alongside for reference) — rather than inventing OCR results or silently doing nothing. The photo preview stays in browser memory only (object URL), never persisted or transmitted.
+* **FR-43 Provenance & Uncertainty in the Built Tree:** People created from ingestion carry a note recording that they came from a handwritten-photo extraction reviewed by the user; low-confidence extractions (< 0.80) are marked `uncertain` in the graph so the existing badge/insight machinery keeps flagging them until verified. Gothram names read from the page become gotra records; cross-gothram unions are tagged as bridges exactly as hand-built ones are.
+* **FR-44 Review-to-Graph Correctness:** The review→graph conversion is a pure, unit-tested function: excluded people/relationships vanish cleanly (no dangling edges/unions), a child of two spouses attaches to that couple's union, a child with one recorded parent gets a single-parent union (never implying the other spouse is a parent), duplicate spouse pairs collapse to one union, and the result passes the graph integrity check.
+
+### Architecture
+
+```
+Landing card ─► Sample notebook view ──"Watch Paramparai read it"──┐
+     │                                                              ▼
+     └─► Upload own photo ─► ExtractorProvider.extract() ─► normalize/validate
+              sample │ tesseract │ vision-llm-ollama (localhost) │ webllm
+                    │ (none configured → honest guidance + manual entry)
+                    ▼
+             Review screen (edit / include-exclude / confirm, confidence)
+                    │  explicit "Build my tree" only
+                    ▼
+             reviewToGraph() ─► dispatch LOAD ─► existing interactive tree
+```
+
+### Acceptance criteria
+
+* Landing shows the handwritten card; sample flow reaches an interactive tree of the notebook's 15 fictional people with correct couples/children, in ≤ 4 clicks from the card.
+* Review screen: renaming a person, excluding a person (and their relationships), and excluding a relationship all change the built tree accordingly; building is blocked with a plain-language reason while the review is invalid.
+* Uploading a photo with no local model configured produces guidance + manual entry, and no fabricated people.
+* Extractor/review-to-graph logic is unit-tested (provider normalization, sample provider, Ollama localhost-only + mocked response parsing, unconfigured-provider status, review validation, exclusion, single-parent and two-parent union building, integrity-clean output).
+* Build, lint, and full test suite green. No network calls in the sample/manual paths; Ollama provider refuses non-localhost endpoints.
