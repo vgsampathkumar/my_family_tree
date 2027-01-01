@@ -19,7 +19,7 @@ _Last updated: 2027-01-01. Maintained by Sundu (orchestrator). Update this file 
 - **Code audit:** ~3,190 LOC across 24 source files. Clean structure: pure mutation layer (`graphReducer.ts`, 363 lines), pure helpers (`layout.ts`, `relationshipFinder.ts`, `peopleSearch.ts`, `graphIntegrity.ts`), components per panel/modal. No TODO/FIXME. Largest file `DetailsPanel.tsx` (550 lines) — acceptable, split only if it grows.
   - **Missing:** screenshots/GIF in README; LICENSE file. (Sample dataset added Task 1; automated tests + CI added Task 3 — 82 Vitest tests, GitHub Actions workflow.)
   - **Dead weight:** unused Vite scaffold assets (`src/assets/hero.png`, `react.svg`, `vite.svg`, `public/icons.svg`, `.hero` CSS in App.css) — safe to delete.
-- **Deployment:** README documents Vercel steps; dual-branding doc implies a deployment existed ("avoid breaking the already-deployed link"). Confirm live URL and add it to README. Note: app ships with no data, so a public URL is safe.
+- **Deployment:** LIVE at https://myfamilytree-dusky.vercel.app (Vercel project `my_family_tree`, connected to GitHub repo, pushes to `main` auto-deploy). URL added to README 2027-01-01. App ships with no personal data, so the public URL is safe.
 
 ## Definition of done (portfolio completion)
 
@@ -76,7 +76,7 @@ Requested by Sampath 2027-01-01: intelligent agentic features, chat + voice for 
 - **Architecture decision:** Ollama local open-weights model (Qwen/Llama 3–8B class) as primary LLM in M2, WebLLM/Transformers.js in-browser as fallback, cloud APIs rejected by default (cost + privacy). Rule parser remains the always-available degradation path.
 - **New-user experience DONE on branch (FR-33…FR-36):** 60-second guided tour on first sample load (spotlight Ask → auto-asked relationship question → Insights → add-first-person CTA; skippable, localStorage once, hand-rolled `GuidedTour.tsx`); story-first sample renamed to "The Raghavan family of Thanjavur — 4 generations (fictional demo)"; insights reframed discoveries-first (cross-gothram bridges + generations cards lead, same-gothram couples aggregated into one review card, toolbar badge excludes discoveries); Tamil kinship terms (`kinship.ts`, deterministic from path+gender+seniority, English fallback) in chat + relationship finder; polish fixes — readable initial camera fit on eldest generations, toolbar backdrop/max-width, details panel shifts left when chat/insights open; shareable `#person=<id>` hash link (full state sharing still later phase). Tests 118 green, build clean, lint 0 errors (1 pre-existing warning), validator 0/0 on sample.
 - **Next:** M2 Ollama/WebLLM adapter + tool-calling loop with schema validation; voice-privacy disclosure; then M3 proactive suggestions + reviewed multi-step batches. Push to GitHub still needs credentials so Vercel can deploy this branch's work.
-- Branch is local only — merge to main after Sampath tries it; push still needs GitHub credentials.
+- Merged to `main` and pushed 2027-01-01 via SSH deploy key (write access granted by Sampath); Vercel auto-deploys `main`. Docs: `docs/phase-9-agentic-assistant.md`; README updated with live URL, features, tests/CI.
 
 ## Session log
 
@@ -85,3 +85,4 @@ Requested by Sampath 2027-01-01: intelligent agentic features, chat + voice for 
 - 2027-01-01: Task 3 done — Vitest suite (82 tests) + GitHub Actions CI; fixed validator duplicate-id detection bug the tests exposed. Next: Task 2 (deploy, needs Sampath) or Task 4 (README portfolio pass).
 - 2027-01-01: Phase 9 M1 built on branch `phase-9-agentic-assistant-ui` — insight engine, chat/voice command layer, AGENT_TOOLS registry, UX pass, undo; requirements FR-23…FR-32 added. Next: M2 local LLM (Ollama) or merge after Sampath review.
 - 2027-01-01: New-user experience built on Phase 9 branch — guided tour, Raghavan story sample, discoveries-first insights, Tamil kinship terms, demo polish fixes, #person hash links; 118 tests green. Next: push (needs GitHub token) so Vercel deploys, or M2 LLM adapter.
+- 2027-01-01: Documentation completed (README live URL/features/tests, docs/phase-9-agentic-assistant.md), Phase 9 merged to `main`, pushed to GitHub via deploy key; Vercel auto-deploy triggered. Next: verify live site, M2 LLM adapter, README screenshots.
