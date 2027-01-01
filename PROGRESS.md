@@ -1,0 +1,72 @@
+# PROGRESS — Paramparai / Vamsavali
+
+_Last updated: 2027-01-01. Maintained by Sundu (orchestrator). Update this file at the end of every work session — it is the single source of truth for resuming without losing momentum, regardless of which tool (Muse, Claude Code) did the last session._
+
+## Working model (hybrid)
+
+- **Sundu (here):** audit, planning, code, build/test verification, docs, portfolio polish.
+- **Claude Code (Sampath's laptop):** only tasks needing the laptop or private family data (`Sampath_Family_Private/`, the real `family_knowledge_graph.json` — 706 people). Ready-to-paste prompts live in `claude-code-prompts/`.
+- **Rule:** private family data never leaves the laptop; the public repo contains zero personal data by design.
+
+## Current state (verified 2027-01-01)
+
+- Repo: github.com/vgsampathkumar/my_family_tree (public). Stack: Vite + React 19 + TypeScript, React Flow (@xyflow/react 13), ELK.js, html-to-image, jsPDF. No backend, $0/month.
+- **Done & merged:** Phase 0 data reconciliation + validator; Phase 1 viewer MVP; Phase 2 PNG/PDF export; Phase 3 interactive builder; Phase 4 richer schema/canvas editing/JPEG; Phase 5 canvas power-tools, relationship finder, onboarding; dual branding Paramparai/Vamsavali. Requirements FR-1…FR-19 and FR-22 implemented.
+- **Not built:** Phase 6 handwritten ingestion (FR-20), Phase 7 privacy/sharing/accounts (FR-21), Phase 8 chat/voice assistant. All three need a backend and/or paid API — deliberately deferred in the requirements doc.
+- **Build verified 2027-01-01:** `npm install` clean (79 packages); `npm run build` (tsc + vite) succeeds in ~2s. Dev server serves HTTP 200.
+  - Bundle: main chunk 2,410 kB minified / 759 kB gzip (ELK + jsPDF + html2canvas dominate); total dist 2.8 MB. Vite warns chunk >500 kB — code-splitting opportunity, not a blocker.
+  - Lint (oxlint): 0 errors, 1 warning (setState-in-effect, App.tsx:63).
+- **Code audit:** ~3,190 LOC across 24 source files. Clean structure: pure mutation layer (`graphReducer.ts`, 363 lines), pure helpers (`layout.ts`, `relationshipFinder.ts`, `peopleSearch.ts`, `graphIntegrity.ts`), components per panel/modal. No TODO/FIXME. Largest file `DetailsPanel.tsx` (550 lines) — acceptable, split only if it grows.
+  - **Missing:** automated tests (none — verification so far is manual browser testing with synthetic data, well documented per phase); CI; sample/demo dataset in repo; screenshots/GIF in README; LICENSE file.
+  - **Dead weight:** unused Vite scaffold assets (`src/assets/hero.png`, `react.svg`, `vite.svg`, `public/icons.svg`, `.hero` CSS in App.css) — safe to delete.
+- **Deployment:** README documents Vercel steps; dual-branding doc implies a deployment existed ("avoid breaking the already-deployed link"). Confirm live URL and add it to README. Note: app ships with no data, so a public URL is safe.
+
+## Definition of done (portfolio completion)
+
+The project is "complete" for portfolio purposes when a stranger (recruiter, cousin, fellow builder) can, in under 2 minutes:
+
+1. Open a live URL and see the app working **with sample data** (no file needed).
+2. Understand what it does and why it's different (Gothram-aware, cross-branch marriage bridges, oral-history confidence) from the README alone — with screenshots/GIF.
+3. Trust the engineering: green CI (build + lint + tests), tests covering the pure logic (reducer, relationship finder, validator), no dead scaffold code.
+4. See a clear roadmap for Phases 6–8 with honest cost/architecture tradeoffs (already in requirements doc — surface it in README).
+
+Explicitly **not** required for done: accounts, database, AI ingestion, chat assistant. Those are v2, gated on real user demand.
+
+## Remaining work, prioritized (effort / value)
+
+| # | Item | Effort | Value | Notes |
+|---|------|--------|-------|-------|
+| 1 | Deploy/confirm Vercel live URL + link in README | XS (Sampath: Vercel login) | ★★★★★ | Portfolio needs a clickable demo |
+| 2 | Bundled synthetic sample dataset + "Try sample tree" button | S | ★★★★★ | Without it, visitors see an empty file picker |
+| 3 | README screenshots/GIF + feature tour | S | ★★★★ | Use sample data only |
+| 4 | Unit tests for graphReducer / relationshipFinder / validator (Vitest) | M | ★★★★ | Pure functions — cheap, high signal |
+| 5 | GitHub Actions CI (build + lint + test) | XS | ★★★★ | Green badge |
+| 6 | Delete dead scaffold assets; fix lint warning; LICENSE | XS | ★★★ | Hygiene |
+| 7 | Code-split ELK/jsPDF/html2canvas (lazy import on export) | S–M | ★★★ | 759 kB gzip → much smaller first load |
+| 8 | Phase 7 Tier A: shareable read-only snapshot link | M–L + small backend | ★★★ | Only if cousins actually ask; breaks $0/no-backend purity |
+| 9 | Phase 6: handwritten-chart ingestion (vision LLM) | L + API cost | ★★ | Portfolio-wow, but ongoing cost + review UI; do as spike first |
+| 10 | Phase 8: chat/voice assistant | L + API cost | ★★ | Build only alongside Phase 6 backend |
+| 11 | Phase 7 Tier B: accounts/RBAC/collaboration | XL, $25–60/mo | ★ | SaaS vision; not justified for personal tool |
+
+## Next 5 concrete tasks
+
+1. **Sample dataset + "Try sample tree"** (Sundu)
+   - Create `viewer/src/sampleGraph.ts`: synthetic 3-gotra, ~25-person tree exercising cross-gothram marriage, uncertain/deceased badges, adopted edge, layout overrides.
+   - Add button on landing screen loading it through the existing `LOAD` path.
+   - ✅ Accept: fresh visitor reaches an interactive tree in one click; `npm run build` clean; sample contains zero real names.
+2. **Deploy & link** (Sampath + Sundu) — see `claude-code-prompts/01-next-task.md` companion steps; Vercel import, root dir `viewer`.
+   - ✅ Accept: live URL loads, sample tree works on phone, URL in README.
+3. **Tests + CI** (Sundu)
+   - Vitest suite: reducer add/link/delete cascade + cross-family auto-tag; relationshipFinder labels + hop fallback; validator dangling-ref detection on fixture.
+   - GitHub Actions: install, lint, test, build on push/PR.
+   - ✅ Accept: `npm test` green locally; workflow file committed (goes green once pushed).
+4. **README portfolio pass** (Sundu, screenshots need sample data)
+   - Hero screenshot/GIF, feature list mapped to FRs, architecture diagram (JSON → reducer → ELK → React Flow), roadmap table, live-demo link.
+   - ✅ Accept: README answers what/why/how/roadmap without opening docs/.
+5. **Hygiene + bundle** (Sundu)
+   - Delete unused scaffold assets, fix App.tsx lint warning, add MIT LICENSE, lazy-load jsPDF/html-to-image in ExportControls.
+   - ✅ Accept: lint 0 warnings; main chunk gzip reduced measurably; build clean.
+
+## Session log
+
+- 2027-01-01: Repo made public by Sampath; cloned and audited by Sundu. Build/lint/dev verified. This file created. Next: Task 1 (sample dataset).
