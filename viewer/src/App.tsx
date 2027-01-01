@@ -24,6 +24,8 @@ import { sampleGraph } from "./sampleGraph";
 import { AssistantPanel, InsightsPanel } from "./AssistantPanel";
 import { computeInsights } from "./insightEngine";
 import { GuidedTour, TOUR_DONE_KEY, type TourStep } from "./GuidedTour";
+import { HandwrittenIngestion } from "./handwritten/HandwrittenIngestion";
+import { detailsVisible, overlayAfterExplicitSelect, toggleOverlay, type OverlayPanel } from "./panelState";
 
 const nodeTypes = { person: PersonNode, union: UnionNode };
 
@@ -76,11 +78,13 @@ export default function App() {
   const [showStylePanel, setShowStylePanel] = useState(false);
   const [showRelationshipFinder, setShowRelationshipFinder] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
-  const [showAssistant, setShowAssistant] = useState(false);
-  const [showInsights, setShowInsights] = useState(false);
+  // One right-side overlay at a time (Ask xor Insights); Details never
+  // renders behind either — see panelState.ts.
+  const [overlay, setOverlay] = useState<OverlayPanel>(null);
   const [dismissedInsights, setDismissedInsights] = useState<Set<string>>(new Set());
   const [showTour, setShowTour] = useState(false);
   const [isSample, setIsSample] = useState(false);
+  const [showHandwritten, setShowHandwritten] = useState(false);
   const [undoStack, setUndoStack] = useState<FamilyKnowledgeGraph[]>([]);
   const dataRef = useRef<FamilyKnowledgeGraph | null>(null);
   useEffect(() => {
@@ -277,7 +281,24 @@ export default function App() {
       <div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
         <BrandHeader brand={brand} onSetBrand={setBrand} />
         <div style={{ flex: 1, minHeight: 0 }}>
-          <FileLoader onLoad={handleLoad} onNew={handleNew} onSample={handleSample} />
+          {showHandwritten ? (
+            <HandwrittenIngestion
+              onCancel={() => setShowHandwritten(false)}
+              onBuild={(graph) => {
+                // Confirmed review enters through the same LOAD path as a
+                // JSON file or the sample tree (FR-40).
+                setShowHandwritten(false);
+                handleLoad(graph, null);
+              }}
+            />
+          ) : (
+            <FileLoader
+              onLoad={handleLoad}
+              onNew={handleNew}
+              onSample={handleSample}
+              onHandwritten={() => setShowHandwritten(true)}
+            />
+          )}
         </div>
       </div>
     );
@@ -322,8 +343,7 @@ export default function App() {
       title: "Ask how people are related",
       body: "We just asked for you — see the answer in the chat, with the full path and the Tamil kinship term. Try your own: \u201chow is … related to …?\u201d",
       onEnter: () => {
-        setShowInsights(false);
-        setShowAssistant(true);
+        setOverlay("assistant");
       },
     },
     {
@@ -331,8 +351,7 @@ export default function App() {
       title: "Insights: discoveries first",
       body: "The tree notices things for you — marriages bridging gothrams, generations spanned — then gentle checks like missing parents. Nothing here needs fixing to explore.",
       onEnter: () => {
-        setShowAssistant(false);
-        setShowInsights(true);
+        setOverlay("insights");
       },
     },
     {
@@ -340,8 +359,7 @@ export default function App() {
       title: "Now make it yours",
       body: "Add a person here, or click anyone in the tree to add their spouse, children, and parents. When you're ready, start your own tree — it takes two minutes to see your family take shape.",
       onEnter: () => {
-        setShowInsights(false);
-        setShowAssistant(false);
+        setOverlay(null);
       },
     },
   ];
@@ -422,9 +440,10 @@ export default function App() {
             left: 10,
             zIndex: 5,
             display: "flex",
-            flexDirection: "column",
+            flexWrap: "wrap",
+            alignItems: "center",
             gap: 8,
-            maxWidth: "min(720px, calc(100% - 20px))",
+            maxWidth: "calc(100% - 20px)",
             background: "rgba(255,255,255,0.92)",
             border: "1px solid #e3e3e3",
             borderRadius: 12,
@@ -441,8 +460,8 @@ export default function App() {
             onToggleStyle={() => setShowStylePanel((v) => !v)}
             onOpenRelationshipFinder={() => setShowRelationshipFinder(true)}
             onOpenHelp={() => setShowHelp(true)}
-            onOpenAssistant={() => setShowAssistant((v) => !v)}
-            onOpenInsights={() => setShowInsights((v) => !v)}
+            onOpenAssistant={() => setOverlay((v) => toggleOverlay(v, "assistant"))}
+            onOpenInsights={() => setOverlay((v) => toggleOverlay(v, "insights"))}
             insightCount={insights.filter((i) => i.severity !== "discovery").length}
             onUndo={handleUndo}
             canUndo={undoStack.length > 0}
@@ -475,6 +494,7 @@ export default function App() {
           onNodesChange={onNodesChange}
           onNodeDragStop={(_, node) => dispatch({ type: "SET_POSITION", nodeId: node.id, x: node.position.x, y: node.position.y })}
           onNodeClick={(_, node) => {
+            setOverlay(overlayAfterExplicitSelect());
             if (node.type === "person") {
               setSelection({ kind: "person", id: node.id });
             } else if (node.type === "union") {
@@ -483,7 +503,10 @@ export default function App() {
           }}
           onEdgeClick={(_, edge) => {
             const d = edge.data as { union?: string; personId: string } | undefined;
-            if (d) setSelection({ kind: "edge", match: { union: d.union, personId: d.personId } });
+            if (d) {
+              setOverlay(overlayAfterExplicitSelect());
+              setSelection({ kind: "edge", match: { union: d.union, personId: d.personId } });
+            }
           }}
         >
           <InitialFit graph={graph} graphKey={`${data.title ?? ""}:${Object.keys(data.people).length}`} />
@@ -491,26 +514,28 @@ export default function App() {
           <Controls />
           <MiniMap />
         </ReactFlow>
-        {showInsights && (
+        {overlay === "insights" && (
           <InsightsPanel
             insights={insights}
-            onSelectPerson={(id) => setSelection({ kind: "person", id })}
+            onSelectPerson={(id) => {
+              setOverlay(overlayAfterExplicitSelect());
+              setSelection({ kind: "person", id });
+            }}
             onDismiss={(id) => setDismissedInsights((prev) => new Set(prev).add(id))}
-            onClose={() => setShowInsights(false)}
+            onClose={() => setOverlay(null)}
           />
         )}
-        {showAssistant && (
+        {overlay === "assistant" && (
           <AssistantPanel
             initialQuestion={isSample ? "How is Aadhya Raghavan related to Rajan Raghavan?" : undefined}
             data={data}
             onAction={dispatch}
             onSelectPerson={(id) => setSelection({ kind: "person", id })}
-            onClose={() => setShowAssistant(false)}
+            onClose={() => setOverlay(null)}
           />
         )}
-        {panelSelection && (
+        {panelSelection && detailsVisible(true, overlay) && (
           <DetailsPanel
-            rightOffset={showAssistant || showInsights ? 392 : 0}
             data={data}
             selection={panelSelection}
             gotra={selectedPerson?.gotra ? data.gotras[selectedPerson.gotra] : undefined}

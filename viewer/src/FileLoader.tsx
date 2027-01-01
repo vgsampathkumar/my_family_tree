@@ -19,10 +19,12 @@ export function FileLoader({
   onLoad,
   onNew,
   onSample,
+  onHandwritten,
 }: {
   onLoad: (data: FamilyKnowledgeGraph, handle: FileSystemFileHandleLike | null) => void;
   onNew: () => void;
   onSample: () => void;
+  onHandwritten: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -120,6 +122,24 @@ export function FileLoader({
               }}
             />
           )}
+        </div>
+        <div style={card}>
+          <div style={{ fontSize: 28 }} aria-hidden>📷</div>
+          <strong>Have a handwritten tree?</strong>
+          <span style={{ color: "#555", fontSize: 14, lineHeight: 1.5 }}>
+            Watch Paramparai read a notebook page — Tamil and English names, hand-drawn lines —
+            check what it found, and see it become an interactive tree. Photos are read on your
+            device only, never uploaded.
+          </span>
+          <button style={plainBtn} onClick={onHandwritten}>📷 Have a handwritten tree?</button>
+          <a
+            href="https://github.com/vgsampathkumar/my_family_tree/blob/main/demo/paramparai-demo.mp4"
+            target="_blank"
+            rel="noreferrer"
+            style={{ fontSize: 13, color: "#7a4a1e" }}
+          >
+            ▶ Watch the 78-second demo video
+          </a>
         </div>
         <div style={card}>
           <div style={{ fontSize: 28 }} aria-hidden>✏️</div>

@@ -11,8 +11,8 @@ _Last updated: 2027-01-01. Maintained by Sundu (orchestrator). Update this file 
 ## Current state (verified 2027-01-01)
 
 - Repo: github.com/vgsampathkumar/my_family_tree (public). Stack: Vite + React 19 + TypeScript, React Flow (@xyflow/react 13), ELK.js, html-to-image, jsPDF. No backend, $0/month.
-- **Done & merged:** Phase 0 data reconciliation + validator; Phase 1 viewer MVP; Phase 2 PNG/PDF export; Phase 3 interactive builder; Phase 4 richer schema/canvas editing/JPEG; Phase 5 canvas power-tools, relationship finder, onboarding; dual branding Paramparai/Vamsavali. Requirements FR-1…FR-19 and FR-22 implemented.
-- **Not built:** Phase 6 handwritten ingestion (FR-20), Phase 7 privacy/sharing/accounts (FR-21), Phase 8 chat/voice assistant. All three need a backend and/or paid API — deliberately deferred in the requirements doc.
+- **Done & merged:** Phase 0 data reconciliation + validator; Phase 1 viewer MVP; Phase 2 PNG/PDF export; Phase 3 interactive builder; Phase 4 richer schema/canvas editing/JPEG; Phase 5 canvas power-tools, relationship finder, onboarding; dual branding Paramparai/Vamsavali; Phase 9 agentic assistant & self-explanatory UX (FR-23…FR-36, M1 + new-user experience); Phase 10 handwritten ingestion + demo video + UI simplification (FR-37…FR-44). Requirements FR-1…FR-19, FR-22…FR-44 implemented (FR-20/21 superseded/deferred, see below).
+- **Not built:** Phase 7 privacy/sharing/accounts (FR-21). Phase 6 handwritten ingestion was built backend-free as Phase 10 (local/open-weights providers + human review); Phase 8 chat/voice was superseded by Phase 9. Remaining LLM work (Phase 9 M2 Ollama/WebLLM adapter, real Tesseract/vision extractor) is local-model plumbing, no paid API.
 - **Build verified 2027-01-01:** `npm install` clean (79 packages); `npm run build` (tsc + vite) succeeds in ~2s. Dev server serves HTTP 200.
   - Bundle: main chunk 2,410 kB minified / 759 kB gzip (ELK + jsPDF + html2canvas dominate); total dist 2.8 MB. Vite warns chunk >500 kB — code-splitting opportunity, not a blocker.
   - Lint (oxlint): 0 errors, 1 warning (setState-in-effect, App.tsx:63).
@@ -78,6 +78,16 @@ Requested by Sampath 2027-01-01: intelligent agentic features, chat + voice for 
 - **Next:** M2 Ollama/WebLLM adapter + tool-calling loop with schema validation; voice-privacy disclosure; then M3 proactive suggestions + reviewed multi-step batches. Push to GitHub still needs credentials so Vercel can deploy this branch's work.
 - Merged to `main` and pushed 2027-01-01 via SSH deploy key (write access granted by Sampath); Vercel auto-deploys `main`. Docs: `docs/phase-9-agentic-assistant.md`; README updated with live URL, features, tests/CI.
 
+## Phase 10 — Handwritten ingestion, demo video & UI simplification (branch `phase-10-handwritten-ingestion`)
+
+Full write-up: `docs/phase-10-handwritten-ingestion.md`. Requirements FR-37…FR-44.
+
+- **Step 1 DONE (`0264a75`):** landing card "📷 Have a handwritten tree?" → fictional Devanathan notebook page (generated SVG, 15 people, Tamil/English, crossed-out correction) → "Watch Paramparai read it" → human review (editable names, confidence badges, include/exclude, validation) → interactive tree via existing `LOAD` path. `ExtractorProvider` interface (sample | tesseract | vision-llm-ollama localhost-only | webllm); unconfigured providers guide to manual review entry — never fake OCR, never upload, never silently trust. Low-confidence (<0.80) people marked `uncertain` with provenance note. 21 new tests (139 total).
+- **Step 2 DONE (`ec66c3e`):** demo video `demo/paramparai-demo.mp4` — 77.5s, 1280×720, ~1.9MB, captions burned in (+ `demo/paramparai-demo.srt`, poster, `demo/DEMO-SCRIPT.md`). Recorded headless driving the real built app: notebook → review (Shruthi 62% confirmed) → tree → "Karthikeyan's Thatha" → Insights. No TTS in build env: captioned + ambient pad. README demo section + landing-card link to the video on GitHub.
+- **Step 3 DONE:** UI simplification from demo friction. One-row toolbar with primary Ask (filled) / Insights (emphasized + count) / Add Person / quiet Undo; secondary actions under accessible overflow menus — More ▾ (Connect People, How are they related?, Layout, Style, Help) and ⬇ Export ▾ (JSON/PNG/JPEG/PDF, Reset Layout; Save stays visible when a file is open); second toolbar row eliminated; alignment controls contextual (2+ selected) with aria-labels. Panel overlap fixed via `panelState.ts`: one overlay at a time (Ask xor Insights), Details never renders behind either (392px shift hack removed, selection preserved), explicit person pick closes overlay and shows Details. Guided-tour targets and accessibility labels preserved. 7 new tests — **146 total green**, build clean, lint 0 errors (1 pre-existing warning).
+- Merged to `main` and pushed 2027-01-01 via SSH deploy key (main + `phase-10-handwritten-ingestion` branch); Vercel auto-deploys `main` to https://myfamilytree-dusky.vercel.app.
+- **Next:** wire a real extractor (Tesseract.js zero-install and/or Ollama vision model) into the existing provider slots; Phase 9 M2 LLM adapter shares the local-model plumbing.
+
 ## Session log
 
 - 2027-01-01: Repo made public by Sampath; cloned and audited by Sundu. Build/lint/dev verified. This file created. Next: Task 1 (sample dataset).
@@ -86,3 +96,6 @@ Requested by Sampath 2027-01-01: intelligent agentic features, chat + voice for 
 - 2027-01-01: Phase 9 M1 built on branch `phase-9-agentic-assistant-ui` — insight engine, chat/voice command layer, AGENT_TOOLS registry, UX pass, undo; requirements FR-23…FR-32 added. Next: M2 local LLM (Ollama) or merge after Sampath review.
 - 2027-01-01: New-user experience built on Phase 9 branch — guided tour, Raghavan story sample, discoveries-first insights, Tamil kinship terms, demo polish fixes, #person hash links; 118 tests green. Next: push (needs GitHub token) so Vercel deploys, or M2 LLM adapter.
 - 2027-01-01: Documentation completed (README live URL/features/tests, docs/phase-9-agentic-assistant.md), Phase 9 merged to `main`, pushed to GitHub via deploy key; Vercel auto-deploy triggered. Next: verify live site, M2 LLM adapter, README screenshots.
+- 2027-01-01: Phase 10 step 1 — handwritten family-tree photo ingestion with human review (FR-37…FR-44, `0264a75`); 139 tests green.
+- 2027-01-01: Phase 10 step 2 — 78s demo video `demo/paramparai-demo.mp4` (notebook → review → tree → Thatha → insights, `ec66c3e`); README demo section.
+- 2027-01-01: Phase 10 step 3 + finalize — UI simplification (primary Ask/Insights/Add Person, More/Export overflow menus, panel-overlap fix), docs/phase-10-handwritten-ingestion.md, README/PROGRESS current, 146 tests green; merged to `main`, pushed main + phase-10 branch via deploy key; Vercel auto-deploy expected.
