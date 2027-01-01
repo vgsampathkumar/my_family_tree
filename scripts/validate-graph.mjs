@@ -27,32 +27,50 @@ function findDuplicateKeys(rawText, sectionKey) {
   let braceDepth = 1;
   let i = start;
   while (braceDepth > 0 && i < rawText.length) {
-    if (rawText[i] === "{") braceDepth++;
-    else if (rawText[i] === "}") braceDepth--;
+    const ch = rawText[i];
+    if (ch === '"') {
+      // Skip string contents so braces inside names/notes don't count.
+      i++;
+      while (i < rawText.length && rawText[i] !== '"') {
+        if (rawText[i] === "\\") i++;
+        i++;
+      }
+    } else if (ch === "{") braceDepth++;
+    else if (ch === "}") braceDepth--;
     i++;
   }
   const section = rawText.slice(start, i);
 
-  // Only count keys that are direct children of the section (depth 0 inside
-  // it), not nested object keys inside each entry (e.g. a person's own
-  // "unnamedChildren": {...} sub-object).
-  const idRegex = /"([^"]+)"\s*:\s*\{/g;
+  // Only count keys that are direct children of the section, not nested
+  // object keys inside each entry (e.g. a person's own
+  // "unnamedChildren": {...} sub-object). Walk the section once, tracking
+  // brace depth and skipping string contents; a direct-child key is a
+  // string token at depth 1 (inside the section's braces) followed by
+  // ":" and an opening "{".
   const counts = new Map();
-  let depth = 0;
-  let m;
-  let lastIndex = 0;
-  idRegex.lastIndex = 0;
-  while ((m = idRegex.exec(section)) !== null) {
-    // Track brace depth for everything between the previous match and this one.
-    for (let j = lastIndex; j < m.index; j++) {
-      if (section[j] === "{") depth++;
-      else if (section[j] === "}") depth--;
+  let depth = 1;
+  for (let j = 0; j < section.length; j++) {
+    const ch = section[j];
+    if (ch === "{") depth++;
+    else if (ch === "}") depth--;
+    else if (ch === '"') {
+      let k = j + 1;
+      let token = "";
+      while (k < section.length && section[k] !== '"') {
+        if (section[k] === "\\") k++;
+        if (k < section.length) token += section[k++];
+      }
+      if (depth === 1) {
+        let m = k + 1;
+        while (m < section.length && /\s/.test(section[m])) m++;
+        if (section[m] === ":") {
+          m++;
+          while (m < section.length && /\s/.test(section[m])) m++;
+          if (section[m] === "{") counts.set(token, (counts.get(token) || 0) + 1);
+        }
+      }
+      j = k;
     }
-    if (depth === 0) {
-      const id = m[1];
-      counts.set(id, (counts.get(id) || 0) + 1);
-    }
-    lastIndex = idRegex.lastIndex;
   }
   return [...counts.entries()].filter(([, count]) => count > 1).map(([id]) => id);
 }

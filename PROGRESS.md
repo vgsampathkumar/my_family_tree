@@ -17,7 +17,7 @@ _Last updated: 2027-01-01. Maintained by Sundu (orchestrator). Update this file 
   - Bundle: main chunk 2,410 kB minified / 759 kB gzip (ELK + jsPDF + html2canvas dominate); total dist 2.8 MB. Vite warns chunk >500 kB — code-splitting opportunity, not a blocker.
   - Lint (oxlint): 0 errors, 1 warning (setState-in-effect, App.tsx:63).
 - **Code audit:** ~3,190 LOC across 24 source files. Clean structure: pure mutation layer (`graphReducer.ts`, 363 lines), pure helpers (`layout.ts`, `relationshipFinder.ts`, `peopleSearch.ts`, `graphIntegrity.ts`), components per panel/modal. No TODO/FIXME. Largest file `DetailsPanel.tsx` (550 lines) — acceptable, split only if it grows.
-  - **Missing:** automated tests (none — verification so far is manual browser testing with synthetic data, well documented per phase); CI; sample/demo dataset in repo; screenshots/GIF in README; LICENSE file.
+  - **Missing:** screenshots/GIF in README; LICENSE file. (Sample dataset added Task 1; automated tests + CI added Task 3 — 82 Vitest tests, GitHub Actions workflow.)
   - **Dead weight:** unused Vite scaffold assets (`src/assets/hero.png`, `react.svg`, `vite.svg`, `public/icons.svg`, `.hero` CSS in App.css) — safe to delete.
 - **Deployment:** README documents Vercel steps; dual-branding doc implies a deployment existed ("avoid breaking the already-deployed link"). Confirm live URL and add it to README. Note: app ships with no data, so a public URL is safe.
 
@@ -56,10 +56,11 @@ Explicitly **not** required for done: accounts, database, AI ingestion, chat ass
    - ✅ Accept met: fresh visitor reaches an interactive tree in one click; `npm run build` clean; lint 0 errors (1 pre-existing warning); sample contains zero real names.
 2. **Deploy & link** (Sampath + Sundu) — see `claude-code-prompts/01-next-task.md` companion steps; Vercel import, root dir `viewer`.
    - ✅ Accept: live URL loads, sample tree works on phone, URL in README.
-3. **Tests + CI** (Sundu)
-   - Vitest suite: reducer add/link/delete cascade + cross-family auto-tag; relationshipFinder labels + hop fallback; validator dangling-ref detection on fixture.
-   - GitHub Actions: install, lint, test, build on push/PR.
-   - ✅ Accept: `npm test` green locally; workflow file committed (goes green once pushed).
+3. **Tests + CI** (Sundu) — ✅ DONE 2027-01-01
+   - Vitest 5 suite, 82 tests / 6 files, all green: `graphReducer.test.ts` (add/link/delete cascade, cross-family auto-tag, gotra slugify, edge patching, layout/style actions, dispatch), `relationshipFinder.test.ts` (simple terms, hop-by-hop fallback, not-found, shortest path), `layout.test.ts` (ELK node/edge building, bridge/adopted styling, overrides, dangling refs, legacy husband/wife, all 3 modes), `sampleGraph.test.ts` (schema/counts, reference resolution, fictional-only names, union↔edge sync), `pureHelpers.test.ts` (graphIntegrity, peopleSearch), `validator.test.ts` (spawns `scripts/validate-graph.mjs` on fixtures: dangling refs, duplicate ids, warnings).
+   - **Bug found & fixed by the new tests:** validator duplicate-id detection never fired (brace-depth tracking missed the second key); rewrote it string-aware. Duplicate person/union ids in hand-authored JSON now correctly error.
+   - GitHub Actions `.github/workflows/ci.yml`: on push/PR, Node 22, `npm ci` in `viewer/`, lint, test, build. Tests typechecked via `tsconfig.test.json` (referenced from root tsconfig; app tsconfig excludes test files).
+   - ✅ Accept met: `npm test` 82/82 green locally; build clean; lint 0 errors (1 pre-existing warning); workflow committed (goes green once pushed).
 4. **README portfolio pass** (Sundu, screenshots need sample data)
    - Hero screenshot/GIF, feature list mapped to FRs, architecture diagram (JSON → reducer → ELK → React Flow), roadmap table, live-demo link.
    - ✅ Accept: README answers what/why/how/roadmap without opening docs/.
@@ -71,3 +72,4 @@ Explicitly **not** required for done: accounts, database, AI ingestion, chat ass
 
 - 2027-01-01: Repo made public by Sampath; cloned and audited by Sundu. Build/lint/dev verified. This file created. Next: Task 1 (sample dataset).
 - 2027-01-01: Task 1 done — synthetic 50-person sample dataset + "Try sample tree" button; validator/build/lint clean. Next: Task 2 (deploy & link, needs Sampath's Vercel login) or Task 3 (tests + CI).
+- 2027-01-01: Task 3 done — Vitest suite (82 tests) + GitHub Actions CI; fixed validator duplicate-id detection bug the tests exposed. Next: Task 2 (deploy, needs Sampath) or Task 4 (README portfolio pass).
