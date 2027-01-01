@@ -68,8 +68,18 @@ Explicitly **not** required for done: accounts, database, AI ingestion, chat ass
    - Delete unused scaffold assets, fix App.tsx lint warning, add MIT LICENSE, lazy-load jsPDF/html-to-image in ExportControls.
    - ✅ Accept: lint 0 warnings; main chunk gzip reduced measurably; build clean.
 
+## Phase 9 — Agentic assistant & self-explanatory UX (branch `phase-9-agentic-assistant-ui`)
+
+Requested by Sampath 2027-01-01: intelligent agentic features, chat + voice for building/asking, open-weights LLM (no token burn), self-explanatory UI. Full spec: requirements doc Phase 9 section, FR-23…FR-32.
+
+- **M1 foundation DONE on branch:** deterministic `insightEngine.ts` (orphans, unlinked parents/spouses, single-parent unions, duplicates, gothram issues, uncertain/placeholder) + dismissible Insights panel with count badge; chat panel (`AssistantPanel.tsx`) with typed commands via `commandParser.ts` routed through existing reducer actions; voice input via Web Speech API with graceful fallback; `AGENT_TOOLS` registry = the tool schema the M2 LLM will call (ground-truth rule: LLM never invents relationships); landing three-card UX + teaching empty state; Undo (50-snapshot history) for all mutations.
+- **Architecture decision:** Ollama local open-weights model (Qwen/Llama 3–8B class) as primary LLM in M2, WebLLM/Transformers.js in-browser as fallback, cloud APIs rejected by default (cost + privacy). Rule parser remains the always-available degradation path.
+- **Next:** M2 Ollama adapter + tool-calling loop with schema validation; voice-privacy disclosure; then M3 proactive suggestions + reviewed multi-step batches.
+- Branch is local only — merge to main after Sampath tries it; push still needs GitHub credentials.
+
 ## Session log
 
 - 2027-01-01: Repo made public by Sampath; cloned and audited by Sundu. Build/lint/dev verified. This file created. Next: Task 1 (sample dataset).
 - 2027-01-01: Task 1 done — synthetic 50-person sample dataset + "Try sample tree" button; validator/build/lint clean. Next: Task 2 (deploy & link, needs Sampath's Vercel login) or Task 3 (tests + CI).
 - 2027-01-01: Task 3 done — Vitest suite (82 tests) + GitHub Actions CI; fixed validator duplicate-id detection bug the tests exposed. Next: Task 2 (deploy, needs Sampath) or Task 4 (README portfolio pass).
+- 2027-01-01: Phase 9 M1 built on branch `phase-9-agentic-assistant-ui` — insight engine, chat/voice command layer, AGENT_TOOLS registry, UX pass, undo; requirements FR-23…FR-32 added. Next: M2 local LLM (Ollama) or merge after Sampath review.

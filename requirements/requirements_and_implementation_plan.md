@@ -4,7 +4,7 @@
 **Brand names:** Two names for the same product — **Paramparai** for Tamil-speaking users, **Vamsavali** for everyone else — detected from the browser's language setting with a one-click override, since this is a heuristic. See FR-22.
 **Target Audience:** You (and whoever you hand a link/file to) — no other users for now.
 **Goal:** Take the existing scattered JSON/PDF/photo gothram charts (Srivatsa, Haridasa, Moungalya, Kausika/Yagapuram, Bharadwaja, Subha's side, etc.) and turn them into one clean, validated JSON file and a nice interactive/printable chart you can browse and search locally.
-**Explicitly out of scope for now:** accounts/login (email/Google/Facebook/GitHub/Instagram sign-in), collaborative multi-user editing or RBAC, a database/server, the Vision-LLM handwriting-digitization pipeline, real private/public/email sharing, and a chat/voice assistant interface. These are deliberately planned but not built — see Phase 6 (Handwritten/Multi-Format Ingestion), Phase 7 (Privacy & Sharing, Accounts), and Phase 8 (Chat/Voice Assistant) below.
+**Explicitly out of scope for now:** accounts/login (email/Google/Facebook/GitHub/Instagram sign-in), collaborative multi-user editing or RBAC, a database/server, the Vision-LLM handwriting-digitization pipeline, real private/public/email sharing, and collaborative accounts. Handwritten ingestion (Phase 6) and sharing/accounts (Phase 7) remain planned but not built. The chat/voice assistant, originally Phase 8, was promoted on 2027-01-01 to Phase 9 (agentic assistant on open-weights local models) and is in progress — see the Phase 9 section at the end.
 
 ---
 
@@ -111,5 +111,53 @@
 * **Tier B (the fuller SaaS vision):** real per-user accounts (email/Google/Facebook/GitHub/Instagram sign-in), a hosted database (Postgres + Row-Level Security) replacing "the JSON file IS the backup," Owner/Editor/Viewer roles, server-enforced access control, and collaborative multi-user editing with living-person privacy masking — materially bigger and costlier ($25–60+/mo), and where an opt-in cross-tree discovery directory for other families could eventually live. Each OAuth provider (Google/Facebook/GitHub/Instagram) requires you to register a developer app and obtain client credentials — a step only you can do, not something buildable sight-unseen.
 * The canonical JSON's data model (`gotras`/`trees`/people-union-edge graph) is already compatible with either tier without needing a rewrite.
 
-### Phase 8: Chat/Voice Assistant (not built — architecture only)
+### Phase 8: Chat/Voice Assistant (superseded by Phase 9)
 * A conversational interface (typed or voice-note input) for building the tree by describing relationships in plain language, and for asking free-text questions beyond what FR-18's graph-based finder covers. Needs an LLM call (same backend/cost consideration as Phase 6) plus a speech-to-text service for voice notes. Natural fit to build alongside Phase 6's ingestion backend, once/if that's undertaken, rather than as a separate piece of infrastructure.
+
+---
+
+## Phase 9: Agentic Assistant, Insights & Self-Explanatory UX (in progress, branch `phase-9-agentic-assistant-ui`)
+
+Added 2027-01-01 at Sampath's request. This phase supersedes the old Phase 8 sketch: instead of a paid cloud LLM behind a backend, the assistant is built on **open-weights models running locally**, so there is no per-token cost and family data never leaves the device by default.
+
+### Vision
+
+The app should feel intelligent while you build: it notices what is missing or inconsistent and suggests the next step; you can grow the tree or ask about a distant cousin by typing or speaking plain language; and the interface explains itself through affordances and empty states, not help text.
+
+### Functional requirements (continuing FR numbering)
+
+* **FR-23 Insight Engine:** A deterministic, pure-function module (`insightEngine.ts`) continuously analyses the graph and surfaces dismissible insights, each with a plain-language suggested next step: orphan (unconnected) people; named-but-unlinked parents/spouses (freeform name fields with no graph link); single-recorded-parent unions; possible duplicates (exact name, alias collision, near-identical names); gothram problems (unknown gothram, child matching neither parent, same-gothram marriage to verify); uncertain and placeholder records. Insights are sorted action → review → info and shown in a panel with a live count badge; clicking one selects the person.
+* **FR-24 Chat Commands (typed):** A chat panel accepts natural commands to build the tree ("add person …", "add spouse … to …", "add child … to …", "connect … and … as spouses", "… is the parent of …") and to ask questions ("how is X related to Y?", "find …", "what needs attention?"). Ambiguous names produce a clarification listing candidates, never a guess. Every mutation goes through the existing `graphReducer` actions, so chat edits are identical to click edits.
+* **FR-25 Voice Commands:** The same commands can be spoken via the Web Speech API (`SpeechRecognition`, locale-aware) with a visible listening state; browsers without it show a graceful "typing works everywhere" fallback. Speech synthesis (spoken replies) is a later milestone, opt-in only.
+* **FR-26 Agentic Tool Layer:** All assistant capabilities are exposed as a typed tool registry (`AGENT_TOOLS` in `commandParser.ts`: add_person, add_spouse, add_child, connect_spouses, connect_parent_child, find_relationship, search_people, get_insights) with JSON-schema parameters. The rule-based parser (Milestone 1) and the LLM (Milestone 2) both call these tools; neither touches the graph directly.
+* **FR-27 Ground-Truth Rule:** Relationship answers and insights MUST come from the deterministic engines (`relationshipFinder.ts`, `insightEngine.ts`) via tool calls. The LLM translates language ↔ tool calls and phrases replies; it must never state a relationship, date, or gothram from its own memory. If a tool returns "not found/ambiguous", the assistant says so and asks.
+* **FR-28 Open-Weights LLM (no token burn):** Milestone 2 adds a local LLM for free-form phrasing beyond the rule parser. Options evaluated:
+  * **Ollama (recommended primary):** user runs a small open-weights model (e.g. Qwen2.5/Llama 3.x 3–8B class, tool-calling capable) on their own machine; the static app calls `http://localhost:11434`. Zero token cost, data never leaves the device, best quality per effort. Downside: one-time install; not available to casual visitors.
+  * **WebLLM / Transformers.js (recommended fallback):** model runs in-browser via WebGPU/WASM, downloadable once and cached. Zero install and zero token cost, fully private; downside is a large first download and weaker small-model reasoning — acceptable because tools do the real work.
+  * Cloud APIs are explicitly rejected as the default (token cost + private family data leaving the device). An opt-in, user-supplied-key cloud option may be considered later, off by default, with a clear privacy warning.
+  * If no LLM is reachable, the Milestone-1 rule parser remains fully functional — the assistant degrades, never breaks.
+* **FR-29 Self-Explanatory UX:** Landing screen teaches by offering three obvious paths (try sample / open file / start blank) as cards describing outcomes, not features. Empty canvas explains the one-person-at-a-time growth model in place. Toolbar actions carry outcome labels and tooltips ("Ask", "Insights (n)"); suggestion chips in chat show example phrasings; progressive disclosure keeps advanced canvas tools out of the first-run path. Target: a first-time family member succeeds without opening Help.
+* **FR-30 Undo:** Every mutation (click, chat, or voice) is one-click reversible via an Undo button backed by a capped snapshot history (50). This is a safety prerequisite for conversational editing.
+* **FR-31 Privacy:** Family data never leaves the device by default. Voice recognition uses the browser's built-in service (note: some browsers process speech in their cloud — this must be disclosed in UI copy when voice is first used, Milestone 2). Local LLM endpoints are localhost-only; no analytics, no telemetry.
+* **FR-32 Proactive Suggestions (later milestone):** While building, the assistant may proactively offer the single most valuable next action (e.g. "Ananya's spouse is named but not linked — add them?") with one-tap accept/dismiss. Never more than one at a time; dismissals are remembered per insight id.
+
+### Architecture
+
+```
+Typed text ─┐
+            ├─► commandParser (rules, M1) ─┐
+Voice ──────┘   LLM tool-calling (M2) ─────┤
+                                           ▼
+                              AGENT_TOOLS (typed registry)
+                                           │
+              ┌────────────────────────────┼───────────────────────────┐
+              ▼                            ▼                           ▼
+     graphReducer actions        relationshipFinder          insightEngine
+     (all mutations)             (relationship truth)        (data-quality truth)
+```
+
+### Sub-milestones & acceptance criteria
+
+* **M1 — Foundation (this branch, done):** insight engine + panel with dismissals; chat panel with deterministic command parser routed through reducer actions; voice input with fallback; landing/empty-state UX pass; undo. Accept: unit tests for insight engine and parser; build/lint/tests green; sample tree shows insights and answers relationship questions by chat and voice in Chrome.
+* **M2 — Local LLM:** Ollama adapter with model picker and connection status; tool-calling loop constrained to AGENT_TOOLS with schema validation of every call; WebLLM fallback spike; voice-privacy disclosure. Accept: free-form phrasings ("my cousin Ravi's wife is Meena, add her") resolve to correct tool calls on a test script; with Ollama stopped, rule parser still works; no network calls except localhost/model download.
+* **M3 — Proactive agent:** FR-32 suggestions, multi-step plans ("add Ravi, his wife Meena, and their daughter Ananya") executed as a reviewed batch with single undo, spoken replies (opt-in). Accept: batch plan shown before applying; one undo reverts the whole batch.

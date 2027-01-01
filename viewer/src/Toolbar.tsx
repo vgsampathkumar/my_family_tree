@@ -8,6 +8,11 @@ export function Toolbar({
   onToggleStyle,
   onOpenRelationshipFinder,
   onOpenHelp,
+  onOpenAssistant,
+  onOpenInsights,
+  insightCount,
+  onUndo,
+  canUndo,
   selectedCount,
   onAlign,
 }: {
@@ -18,6 +23,11 @@ export function Toolbar({
   onToggleStyle: () => void;
   onOpenRelationshipFinder: () => void;
   onOpenHelp: () => void;
+  onOpenAssistant: () => void;
+  onOpenInsights: () => void;
+  insightCount: number;
+  onUndo: () => void;
+  canUndo: boolean;
   selectedCount: number;
   onAlign: (align: "left" | "center" | "right" | "top" | "middle" | "bottom") => void;
 }) {
@@ -35,6 +45,15 @@ export function Toolbar({
       </select>
       <button onClick={onToggleStyle}>Style</button>
       <button onClick={onOpenRelationshipFinder}>How are they related?</button>
+      <button onClick={onOpenAssistant} title="Type or speak: add people, connect relatives, ask how two people are related">
+        💬 Ask
+      </button>
+      <button onClick={onOpenInsights} title="Things in this tree that need attention">
+        ✨ Insights{insightCount > 0 ? ` (${insightCount})` : ""}
+      </button>
+      <button onClick={onUndo} disabled={!canUndo} title="Undo the last change">
+        ↩ Undo
+      </button>
       {selectedCount >= 2 && (
         <span style={{ display: "flex", gap: 4, marginLeft: 8, alignItems: "center" }}>
           <span style={{ fontSize: 12, color: "#555" }}>{selectedCount} selected:</span>

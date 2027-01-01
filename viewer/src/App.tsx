@@ -21,6 +21,8 @@ import { graphReducer, STRUCTURAL_ACTION_TYPES, type GraphAction, type EdgeMatch
 import { findIntegrityIssues } from "./graphIntegrity";
 import { searchPeople } from "./peopleSearch";
 import { sampleGraph } from "./sampleGraph";
+import { AssistantPanel, InsightsPanel } from "./AssistantPanel";
+import { computeInsights } from "./insightEngine";
 
 const nodeTypes = { person: PersonNode, union: UnionNode };
 
@@ -52,11 +54,37 @@ export default function App() {
   const [showStylePanel, setShowStylePanel] = useState(false);
   const [showRelationshipFinder, setShowRelationshipFinder] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [showAssistant, setShowAssistant] = useState(false);
+  const [showInsights, setShowInsights] = useState(false);
+  const [dismissedInsights, setDismissedInsights] = useState<Set<string>>(new Set());
+  const [undoStack, setUndoStack] = useState<FamilyKnowledgeGraph[]>([]);
+  const dataRef = useRef<FamilyKnowledgeGraph | null>(null);
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
 
   const lastActionTypeRef = useRef<GraphAction["type"] | null>(null);
   const dispatch = useCallback((action: GraphAction) => {
     lastActionTypeRef.current = action.type;
+    // Snapshot before every mutation so chat/voice edits (and any other
+    // edit) are one-click reversible. LOAD/NEW_BLANK reset history.
+    if (action.type === "LOAD" || action.type === "NEW_BLANK") {
+      setUndoStack([]);
+    } else if (dataRef.current) {
+      const snapshot = dataRef.current;
+      setUndoStack((prev) => [...prev.slice(-49), snapshot]);
+    }
     rawDispatch(action);
+  }, []);
+
+  const handleUndo = useCallback(() => {
+    setUndoStack((prev) => {
+      const previous = prev[prev.length - 1];
+      if (!previous) return prev;
+      lastActionTypeRef.current = "LOAD";
+      rawDispatch({ type: "LOAD", data: previous });
+      return prev.slice(0, -1);
+    });
   }, []);
 
   useEffect(() => {
@@ -126,6 +154,11 @@ export default function App() {
     if (!data || !search.trim()) return null;
     return new Set(searchPeople(data.people, search));
   }, [data, search]);
+
+  const insights = useMemo(
+    () => (data ? computeInsights(data).filter((i) => !dismissedInsights.has(i.id)) : []),
+    [data, dismissedInsights]
+  );
 
   const styledNodes: Node[] = useMemo(() => {
     if (!graph) return [];
@@ -254,7 +287,17 @@ export default function App() {
         )}
         {isEmpty && !addingFirstPerson && (
           <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 4 }}>
-            <button onClick={() => setAddingFirstPerson(true)}>+ Add the first person</button>
+            <div style={{ textAlign: "center", maxWidth: 440, padding: 24, background: "#fff", border: "1px solid #e3e3e3", borderRadius: 14, boxShadow: "0 6px 24px rgba(0,0,0,0.08)" }}>
+              <h3 style={{ marginTop: 0 }}>Start with one person</h3>
+              <p style={{ color: "#555", lineHeight: 1.55 }}>
+                Add yourself or the eldest ancestor you know. Then click any person to add their spouse,
+                children, and parents — or open <strong>Ask</strong> and simply say
+                “add spouse … to …”. The tree grows one relationship at a time.
+              </p>
+              <button onClick={() => setAddingFirstPerson(true)} style={{ fontSize: 16, padding: "9px 18px", borderRadius: 9, border: "none", background: "#1f6f4a", color: "#fff", cursor: "pointer" }}>
+                + Add the first person
+              </button>
+            </div>
           </div>
         )}
         {addingFirstPerson && (
@@ -300,6 +343,11 @@ export default function App() {
             onToggleStyle={() => setShowStylePanel((v) => !v)}
             onOpenRelationshipFinder={() => setShowRelationshipFinder(true)}
             onOpenHelp={() => setShowHelp(true)}
+            onOpenAssistant={() => setShowAssistant((v) => !v)}
+            onOpenInsights={() => setShowInsights((v) => !v)}
+            insightCount={insights.length}
+            onUndo={handleUndo}
+            canUndo={undoStack.length > 0}
             selectedCount={selectedNodeIds.length}
             onAlign={handleAlign}
           />
@@ -343,6 +391,22 @@ export default function App() {
           <Controls />
           <MiniMap />
         </ReactFlow>
+        {showInsights && (
+          <InsightsPanel
+            insights={insights}
+            onSelectPerson={(id) => setSelection({ kind: "person", id })}
+            onDismiss={(id) => setDismissedInsights((prev) => new Set(prev).add(id))}
+            onClose={() => setShowInsights(false)}
+          />
+        )}
+        {showAssistant && (
+          <AssistantPanel
+            data={data}
+            onAction={dispatch}
+            onSelectPerson={(id) => setSelection({ kind: "person", id })}
+            onClose={() => setShowAssistant(false)}
+          />
+        )}
         {panelSelection && (
           <DetailsPanel
             data={data}

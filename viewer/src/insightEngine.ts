@@ -1,0 +1,264 @@
+import type { FamilyKnowledgeGraph } from "./graphTypes";
+
+// Deterministic insight engine (Phase 9, Milestone 1).
+//
+// This is the "ground truth" layer of the agentic architecture: every
+// insight is computed directly from the graph, with no LLM involved, so it
+// can never hallucinate a relationship or a data problem. The future LLM
+// layer may *explain* or *prioritise* these insights, but it must obtain
+// them by calling this module as a tool (see AGENT_TOOLS in
+// commandParser.ts), never by inventing its own.
+
+export type InsightKind =
+  | "orphan"
+  | "missing-parents"
+  | "missing-spouse"
+  | "possible-duplicate"
+  | "gothram-mismatch"
+  | "same-gothram-marriage"
+  | "unknown-gothram"
+  | "uncertain"
+  | "placeholder";
+
+export type InsightSeverity = "action" | "review" | "info";
+
+export interface Insight {
+  /** Stable id so the UI can remember dismissals across re-renders. */
+  id: string;
+  kind: InsightKind;
+  severity: InsightSeverity;
+  title: string;
+  detail: string;
+  personIds: string[];
+  /** Plain-language next step the user can take (also fed to the chat). */
+  suggestion: string;
+}
+
+const SEVERITY_ORDER: Record<InsightSeverity, number> = { action: 0, review: 1, info: 2 };
+
+function normalizeName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function nameTokens(name: string): Set<string> {
+  return new Set(normalizeName(name).split(" ").filter((t) => t.length > 1));
+}
+
+/** Jaccard similarity over name tokens; 1 = same set of words. */
+function tokenSimilarity(a: string, b: string): number {
+  const ta = nameTokens(a);
+  const tb = nameTokens(b);
+  if (ta.size === 0 || tb.size === 0) return 0;
+  let shared = 0;
+  for (const t of ta) if (tb.has(t)) shared++;
+  return shared / (ta.size + tb.size - shared);
+}
+
+export function computeInsights(data: FamilyKnowledgeGraph): Insight[] {
+  const insights: Insight[] = [];
+  const people = Object.values(data.people);
+  if (people.length === 0) return insights;
+
+  const connected = new Set<string>();
+  for (const e of data.edges) {
+    connected.add(e.from);
+    connected.add(e.to);
+  }
+  const inUnion = new Set<string>();
+  const childOfUnion = new Map<string, string>(); // childId -> unionId
+  for (const u of Object.values(data.unions)) {
+    for (const p of u.partners ?? []) inUnion.add(p);
+    for (const c of u.children ?? []) {
+      inUnion.add(c);
+      childOfUnion.set(c, u.id);
+    }
+  }
+  const hasSpouse = (id: string) =>
+    Object.values(data.unions).some((u) => (u.partners ?? []).includes(id) && (u.partners ?? []).length >= 2);
+
+  for (const p of people) {
+    // Orphan: present in the file but connected to nobody.
+    if (people.length > 1 && !connected.has(p.id) && !inUnion.has(p.id)) {
+      insights.push({
+        id: `orphan:${p.id}`,
+        kind: "orphan",
+        severity: "action",
+        title: `${p.name} is not connected to anyone`,
+        detail: "This person has no parents, spouse, or children in the tree yet.",
+        personIds: [p.id],
+        suggestion: `Try: "connect ${p.name} as child of …" or select them and use + Add Parents / + Add Spouse.`,
+      });
+    }
+
+    // Freeform father/mother names recorded but never linked to real people.
+    const unlinkedParents = [p.fatherName, p.motherName].filter(Boolean) as string[];
+    if (unlinkedParents.length > 0 && !childOfUnion.has(p.id)) {
+      insights.push({
+        id: `missing-parents:${p.id}`,
+        kind: "missing-parents",
+        severity: "action",
+        title: `${p.name}'s parents are named but not linked`,
+        detail: `Recorded as ${unlinkedParents.join(" and ")}, but no parent relationship exists in the graph.`,
+        personIds: [p.id],
+        suggestion: `Select ${p.name} and use the "Link…" button next to Father's/Mother's Name, or + Add Parents.`,
+      });
+    }
+
+    // Freeform spouse name recorded but no marriage union.
+    if (p.spouseName && !hasSpouse(p.id)) {
+      insights.push({
+        id: `missing-spouse:${p.id}`,
+        kind: "missing-spouse",
+        severity: "action",
+        title: `${p.name}'s spouse is named but not linked`,
+        detail: `Recorded spouse "${p.spouseName}" has no marriage link in the graph.`,
+        personIds: [p.id],
+        suggestion: `Try: "add spouse ${p.spouseName} to ${p.name}", or link them if they already exist.`,
+      });
+    }
+
+    if (p.gotra && !data.gotras[p.gotra]) {
+      insights.push({
+        id: `unknown-gothram:${p.id}`,
+        kind: "unknown-gothram",
+        severity: "review",
+        title: `${p.name} has an unknown gothram`,
+        detail: `Gothram "${p.gotra}" is not defined in this file, so no colour/legend entry exists for it.`,
+        personIds: [p.id],
+        suggestion: "Add the gothram from the sidebar, or correct the person's gothram in their details.",
+      });
+    }
+
+    if (p.uncertain) {
+      insights.push({
+        id: `uncertain:${p.id}`,
+        kind: "uncertain",
+        severity: "info",
+        title: `${p.name} is marked uncertain`,
+        detail: "This record came from oral history or an unconfirmed source.",
+        personIds: [p.id],
+        suggestion: "Confirm with family, then clear the uncertain flag in their details.",
+      });
+    }
+
+    if (p.placeholder) {
+      insights.push({
+        id: `placeholder:${p.id}`,
+        kind: "placeholder",
+        severity: "review",
+        title: `${p.name} is a placeholder`,
+        detail: "A stand-in record waiting for real details.",
+        personIds: [p.id],
+        suggestion: "Fill in the real name/details, or delete it if it is no longer needed.",
+      });
+    }
+  }
+
+  // Single-partner unions with children: one parent is missing.
+  for (const u of Object.values(data.unions)) {
+    const partners = u.partners ?? [];
+    const children = u.children ?? [];
+    if (partners.length === 1 && children.length > 0) {
+      const parent = data.people[partners[0]];
+      if (parent) {
+        insights.push({
+          id: `missing-spouse:union:${u.id}`,
+          kind: "missing-spouse",
+          severity: "review",
+          title: `Only one parent recorded for ${children.length} child${children.length === 1 ? "" : "ren"}`,
+          detail: `${parent.name} is the sole recorded parent; the other parent is missing from the tree.`,
+          personIds: [parent.id, ...children],
+          suggestion: `Select ${parent.name} and use + Add Spouse to record the other parent.`,
+        });
+      }
+    }
+
+    // Same-gothram marriage: traditionally avoided in many communities, so
+    // worth a human check (it may also just be a data-entry slip).
+    if (partners.length >= 2) {
+      const [a, b] = partners.map((id) => data.people[id]);
+      if (a?.gotra && b?.gotra && a.gotra === b.gotra && data.gotras[a.gotra]) {
+        insights.push({
+          id: `same-gothram-marriage:${u.id}`,
+          kind: "same-gothram-marriage",
+          severity: "review",
+          title: `${a.name} and ${b.name} share the ${data.gotras[a.gotra].name} gothram`,
+          detail: "Same-gothram marriages are traditionally uncommon — worth verifying this is correct and not a data slip.",
+          personIds: [a.id, b.id],
+          suggestion: "Verify both gothrams with family; correct whichever is wrong.",
+        });
+      }
+    }
+
+    // Child whose gothram matches neither parent (gothram is normally
+    // inherited patrilineally, so this usually signals a data slip).
+    const parentGotras = new Set(partners.map((id) => data.people[id]?.gotra).filter(Boolean) as string[]);
+    if (parentGotras.size > 0) {
+      for (const childId of children) {
+        const child = data.people[childId];
+        if (child?.gotra && data.gotras[child.gotra] && !parentGotras.has(child.gotra)) {
+          insights.push({
+            id: `gothram-mismatch:${childId}`,
+            kind: "gothram-mismatch",
+            severity: "review",
+            title: `${child.name}'s gothram matches neither parent`,
+            detail: `Child is ${data.gotras[child.gotra].name}; parents are ${[...parentGotras]
+              .map((g) => data.gotras[g]?.name ?? g)
+              .join(" / ")}. Gothram is usually inherited from the father.`,
+            personIds: [childId, ...partners],
+            suggestion: "Check whether the child's gothram was entered correctly (adoption is a legitimate exception).",
+          });
+        }
+      }
+    }
+  }
+
+  // Possible duplicates: identical normalised names, alias collisions, or
+  // very similar token sets. O(n²) is fine at family-tree scale (hundreds).
+  for (let i = 0; i < people.length; i++) {
+    for (let j = i + 1; j < people.length; j++) {
+      const a = people[i];
+      const b = people[j];
+      const exact = normalizeName(a.name) === normalizeName(b.name) && normalizeName(a.name) !== "";
+      const aliasHit =
+        normalizeName(a.aka ?? "") === normalizeName(b.name) ||
+        normalizeName(b.aka ?? "") === normalizeName(a.name);
+      const similar = !exact && tokenSimilarity(a.name, b.name) >= 0.75;
+      if (exact || aliasHit || similar) {
+        const [first, second] = [a.id, b.id].sort();
+        insights.push({
+          id: `possible-duplicate:${first}:${second}`,
+          kind: "possible-duplicate",
+          severity: "review",
+          title: `${a.name} and ${b.name} may be the same person`,
+          detail: exact
+            ? "Identical names appear twice in the tree."
+            : aliasHit
+              ? "One record's alternate name matches the other's name."
+              : "Very similar names — possible duplicate from merging sources.",
+          personIds: [a.id, b.id],
+          suggestion: "Compare both records; if they are one person, move the links to one record and delete the other.",
+        });
+      }
+    }
+  }
+
+  return insights.sort(
+    (x, y) => SEVERITY_ORDER[x.severity] - SEVERITY_ORDER[y.severity] || x.title.localeCompare(y.title)
+  );
+}
+
+export function summarizeInsights(insights: Insight[]): string {
+  if (insights.length === 0) return "No issues found — the tree looks consistent.";
+  const counts = { action: 0, review: 0, info: 0 } as Record<InsightSeverity, number>;
+  for (const i of insights) counts[i.severity]++;
+  const parts: string[] = [];
+  if (counts.action) parts.push(`${counts.action} need${counts.action === 1 ? "s" : ""} action`);
+  if (counts.review) parts.push(`${counts.review} to review`);
+  if (counts.info) parts.push(`${counts.info} for information`);
+  return `${insights.length} insight${insights.length === 1 ? "" : "s"}: ${parts.join(", ")}.`;
+}

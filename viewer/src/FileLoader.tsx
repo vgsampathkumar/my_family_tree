@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import type { FamilyKnowledgeGraph } from "./graphTypes";
 
 // Minimal local shape for the File System Access API (not guaranteed to be
@@ -59,39 +59,77 @@ export function FileLoader({
     }
   }
 
+  const card: React.CSSProperties = {
+    flex: "1 1 220px",
+    maxWidth: 300,
+    border: "1px solid #e3e3e3",
+    borderRadius: 14,
+    padding: "20px 18px",
+    textAlign: "center",
+    background: "#fff",
+    boxShadow: "0 4px 18px rgba(0,0,0,0.06)",
+    display: "flex",
+    flexDirection: "column",
+    gap: 8,
+    alignItems: "center",
+  };
+  const primaryBtn: React.CSSProperties = {
+    fontSize: 15,
+    padding: "9px 16px",
+    borderRadius: 9,
+    border: "none",
+    background: "#1f6f4a",
+    color: "#fff",
+    cursor: "pointer",
+  };
+  const plainBtn: React.CSSProperties = { ...primaryBtn, background: "#fff", color: "#1f6f4a", border: "1px solid #1f6f4a" };
+
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        height: "100%",
-        gap: 12,
-      }}
-    >
-      <h2>Load or start a family graph</h2>
-      <p style={{ maxWidth: 420, textAlign: "center", color: "#555" }}>
-        Nothing is uploaded anywhere. The file is read (and, in supported browsers, saved back) entirely in your browser.
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 14, padding: 20, overflowY: "auto" }}>
+      <h2 style={{ margin: 0 }}>Your family, one connected tree</h2>
+      <p style={{ maxWidth: 560, textAlign: "center", color: "#555", margin: 0, lineHeight: 1.55 }}>
+        Explore generations by gothram, see how any two relatives are connected, and grow the tree by
+        clicking people — or by typing and speaking. Nothing is uploaded anywhere; your file stays in your browser.
       </p>
-      {supportsFileSystemAccess ? (
-        <button onClick={handleOpenWithFileSystemAccess}>Open family graph JSON…</button>
-      ) : (
-        <input
-          ref={inputRef}
-          type="file"
-          accept="application/json"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) handleFile(file);
-          }}
-        />
-      )}
-      <button onClick={onSample}>Try sample tree</button>
-      <p style={{ maxWidth: 420, textAlign: "center", color: "#555", margin: 0 }}>
-        No file handy? Explore a fictional 50-person, three-gothram demo family first.
-      </p>
-      <button onClick={onNew}>Start a new blank tree</button>
+      <div style={{ display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center", width: "100%" }}>
+        <div style={card}>
+          <div style={{ fontSize: 28 }} aria-hidden>🌳</div>
+          <strong>See it in action</strong>
+          <span style={{ color: "#555", fontSize: 14, lineHeight: 1.5 }}>
+            A fictional 50-person, three-gothram family. Click anyone, ask how people are related, try adding relatives.
+          </span>
+          <button style={primaryBtn} onClick={onSample}>Try sample tree</button>
+        </div>
+        <div style={card}>
+          <div style={{ fontSize: 28 }} aria-hidden>📂</div>
+          <strong>Open your family file</strong>
+          <span style={{ color: "#555", fontSize: 14, lineHeight: 1.5 }}>
+            Load your family-knowledge-graph JSON. Edits save back to the same file in supported browsers.
+          </span>
+          {supportsFileSystemAccess ? (
+            <button style={plainBtn} onClick={handleOpenWithFileSystemAccess}>Open family graph JSON…</button>
+          ) : (
+            <input
+              ref={inputRef}
+              type="file"
+              accept="application/json"
+              aria-label="Open family graph JSON"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFile(file);
+              }}
+            />
+          )}
+        </div>
+        <div style={card}>
+          <div style={{ fontSize: 28 }} aria-hidden>✏️</div>
+          <strong>Start from scratch</strong>
+          <span style={{ color: "#555", fontSize: 14, lineHeight: 1.5 }}>
+            Begin with one person and add spouse, children, and parents step by step — no file needed.
+          </span>
+          <button style={plainBtn} onClick={onNew}>Start a new blank tree</button>
+        </div>
+      </div>
       {error && <p style={{ color: "#c0392b" }}>{error}</p>}
     </div>
   );
