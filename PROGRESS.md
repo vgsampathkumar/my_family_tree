@@ -1,6 +1,6 @@
 # PROGRESS — Paramparai / Vamsavali
 
-_Last updated: 2027-01-01. Maintained by Sundu (orchestrator). Update this file at the end of every work session — it is the single source of truth for resuming without losing momentum, regardless of which tool (Muse, Claude Code) did the last session._
+_Last updated: 2027-01-02. Maintained by Sundu (orchestrator). Update this file at the end of every work session — it is the single source of truth for resuming without losing momentum, regardless of which tool (Muse, Claude Code) did the last session._
 
 ## Working model (hybrid)
 
@@ -90,6 +90,7 @@ Full write-up: `docs/phase-10-handwritten-ingestion.md`. Requirements FR-37…FR
 
 ## Session log
 
+- **2027-01-02: Demo video playback fix.** Landing "Watch demo" previously linked to the GitHub blob page (doesn't play MP4). Video + poster + WebVTT captions now served by the app from `viewer/public/demo/`; landing opens an in-app HTML5 player modal (controls, poster, captions, sound on click). Direct URL: https://myfamilytree-dusky.vercel.app/demo/paramparai-demo.mp4 — always link this, never the GitHub file page.
 - 2027-01-01: Repo made public by Sampath; cloned and audited by Sundu. Build/lint/dev verified. This file created. Next: Task 1 (sample dataset).
 - 2027-01-01: Task 1 done — synthetic 50-person sample dataset + "Try sample tree" button; validator/build/lint clean. Next: Task 2 (deploy & link, needs Sampath's Vercel login) or Task 3 (tests + CI).
 - 2027-01-01: Task 3 done — Vitest suite (82 tests) + GitHub Actions CI; fixed validator duplicate-id detection bug the tests exposed. Next: Task 2 (deploy, needs Sampath) or Task 4 (README portfolio pass).

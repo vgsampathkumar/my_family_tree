@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { FamilyKnowledgeGraph } from "./graphTypes";
+import { Modal, ModalCloseButton } from "./ui";
 
 // Minimal local shape for the File System Access API (not guaranteed to be
 // present in every TS lib target), so we can feature-detect without
@@ -28,6 +29,7 @@ export function FileLoader({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showDemo, setShowDemo] = useState(false);
   const supportsFileSystemAccess = typeof window !== "undefined" && !!window.showOpenFilePicker;
 
   function parseAndLoad(text: string, handle: FileSystemFileHandleLike | null) {
@@ -107,14 +109,9 @@ export function FileLoader({
                 </label>
               )}
               <button onClick={onNew}>Start from scratch</button>
-              <a
-                href="https://github.com/vgsampathkumar/my_family_tree/blob/main/demo/paramparai-demo.mp4"
-                target="_blank"
-                rel="noreferrer"
-                style={{ fontWeight: 600, fontSize: 14 }}
-              >
+              <button onClick={() => setShowDemo(true)}>
                 ▶ Watch the 78-second demo
-              </a>
+              </button>
             </div>
             <p className="trust-line">
               <span className="dot" aria-hidden="true">◆</span>
@@ -186,6 +183,33 @@ export function FileLoader({
           Sample families are fictional. Your real tree never leaves your device.
         </p>
       </div>
+      {showDemo && (
+        <Modal label="Paramparai demo video" onClose={() => setShowDemo(false)} wide>
+          <h3>Paramparai in 78 seconds</h3>
+          <p className="muted" style={{ margin: "6px 0 14px", lineHeight: 1.6 }}>
+            A handwritten notebook page is read, checked name by name, built into a living
+            tree — then asked how Karthikeyan is related to K. Devanathan.
+          </p>
+          <video
+            className="demo-video"
+            src="/demo/paramparai-demo.mp4"
+            poster="/demo/paramparai-demo-poster.jpg"
+            controls
+            autoPlay
+            playsInline
+            preload="metadata"
+          >
+            <track kind="captions" src="/demo/paramparai-demo.vtt" srcLang="en" label="English" default />
+            Your browser can't play this video here.{" "}
+            <a href="/demo/paramparai-demo.mp4">Open the demo video directly</a>.
+          </video>
+          <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
+            <ModalCloseButton className="btn btn-secondary" onClick={() => setShowDemo(false)}>
+              Close
+            </ModalCloseButton>
+          </div>
+        </Modal>
+      )}
     </main>
   );
 }
