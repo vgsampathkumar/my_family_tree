@@ -1,13 +1,48 @@
 import type { Node, Edge as FlowEdge } from "@xyflow/react";
 import type { FamilyKnowledgeGraph } from "./graphTypes";
+// Worker script emitted as a separate asset; only fetched when a layout
+// actually runs in a browser with Worker support.
+import elkWorkerUrl from "elkjs/lib/elk-worker.min.js?url";
 
-// ELK (~1.4 MB) loads lazily on first layout so the landing page paints fast.
-let elkPromise: Promise<{ layout: (g: never) => Promise<unknown> }> | null = null;
-async function getElk() {
+// ELK loads lazily on first layout so the landing page paints fast.
+// Iteration 3: layout runs in a Web Worker (elk-api + elk-worker) so a
+// 700-person tree never janks the UI thread. Any worker failure falls
+// back once to the main-thread bundled build; non-browser environments
+// (tests) use the bundled build directly.
+type ElkLike = { layout: (g: never) => Promise<unknown> };
+let elkPromise: Promise<ElkLike> | null = null;
+let elkIsWorker = false;
+
+function bundledElk(): Promise<ElkLike> {
+  return import("elkjs/lib/elk.bundled.js").then((m) => new m.default() as ElkLike);
+}
+
+async function getElk(): Promise<ElkLike> {
   if (!elkPromise) {
-    elkPromise = import("elkjs/lib/elk.bundled.js").then((m) => new m.default());
+    if (typeof Worker !== "undefined") {
+      elkIsWorker = true;
+      elkPromise = import("elkjs/lib/elk-api.js").then(
+        (m) => new m.default({ workerUrl: elkWorkerUrl }) as ElkLike
+      );
+    } else {
+      elkPromise = bundledElk();
+    }
   }
   return elkPromise;
+}
+
+async function runLayout(graph: unknown): Promise<{ children?: { id: string; x?: number; y?: number }[] }> {
+  const elk = await getElk();
+  try {
+    return (await elk.layout(graph as never)) as { children?: { id: string; x?: number; y?: number }[] };
+  } catch (err) {
+    if (!elkIsWorker) throw err;
+    // Worker blocked/failed (CSP, old browser): retry on the main thread.
+    elkIsWorker = false;
+    elkPromise = bundledElk();
+    const fallback = await elkPromise;
+    return (await fallback.layout(graph as never)) as { children?: { id: string; x?: number; y?: number }[] };
+  }
 }
 
 export const PERSON_WIDTH = 200;
@@ -80,10 +115,7 @@ export async function buildLayout(data: FamilyKnowledgeGraph): Promise<BuiltGrap
     edges: elkEdges,
   };
 
-  const elk = await getElk();
-  const result = (await elk.layout(elkGraph as never)) as {
-    children?: { id: string; x?: number; y?: number }[];
-  };
+  const result = await runLayout(elkGraph);
 
   const nodes: Node[] = [];
   const positioned = new Map<string, { x: number; y: number }>();

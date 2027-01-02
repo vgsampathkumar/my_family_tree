@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getNodesBounds, getViewportForBounds, useReactFlow, type Node } from "@xyflow/react";
+import { PERSON_HEIGHT, PERSON_WIDTH, UNION_SIZE } from "./layout";
 import type { FamilyKnowledgeGraph, Gotra } from "./graphTypes";
 import type { FileSystemFileHandleLike } from "./FileLoader";
 import { MenuDivider, MenuItem, OverflowMenu } from "./OverflowMenu";
@@ -10,16 +10,44 @@ const TITLE_HEIGHT = 70;
 const LEGEND_HEIGHT = 50;
 const PADDING = 20;
 
+export interface ExportNode { type?: string; position: { x: number; y: number } }
+
+// Bounds/viewport math inlined (Iteration 3) so ExportControls no longer
+// imports @xyflow/react — that keeps React Flow out of the landing bundle
+// now that the canvas is lazy-loaded. Same fit-with-padding semantics as
+// xyflow's getNodesBounds/getViewportForBounds (zoom clamped 0.1–2).
+function nodesBounds(nodes: ExportNode[]) {
+  let x = Infinity, y = Infinity, x2 = -Infinity, y2 = -Infinity;
+  for (const n of nodes) {
+    const w = n.type === "union" ? UNION_SIZE : PERSON_WIDTH;
+    const h = n.type === "union" ? UNION_SIZE : PERSON_HEIGHT;
+    x = Math.min(x, n.position.x); y = Math.min(y, n.position.y);
+    x2 = Math.max(x2, n.position.x + w); y2 = Math.max(y2, n.position.y + h);
+  }
+  return { x, y, width: x2 - x, height: y2 - y };
+}
+
+function viewportForBounds(b: { x: number; y: number; width: number; height: number }) {
+  const zoom = Math.min(2, Math.max(0.1, Math.min(
+    (IMAGE_WIDTH - PADDING * 2) / Math.max(b.width, 1),
+    (IMAGE_HEIGHT - PADDING * 2) / Math.max(b.height, 1)
+  )));
+  return {
+    x: (IMAGE_WIDTH - b.width * zoom) / 2 - b.x * zoom,
+    y: (IMAGE_HEIGHT - b.height * zoom) / 2 - b.y * zoom,
+    zoom,
+  };
+}
+
 async function renderComposedCanvas(
   title: string,
   gotras: Record<string, Gotra>,
-  nodes: Node[]
+  nodes: ExportNode[]
 ): Promise<HTMLCanvasElement> {
   const viewportEl = document.querySelector(".react-flow__viewport") as HTMLElement | null;
   if (!viewportEl) throw new Error("Graph viewport not found");
 
-  const bounds = getNodesBounds(nodes);
-  const viewport = getViewportForBounds(bounds, IMAGE_WIDTH, IMAGE_HEIGHT, 0.1, 2, PADDING);
+  const viewport = viewportForBounds(nodesBounds(nodes));
 
   const { toPng } = await import("html-to-image");
   const graphDataUrl = await toPng(viewportEl, {
@@ -78,18 +106,23 @@ export function ExportControls({
   title,
   gotras,
   data,
+  nodes,
   fileHandle,
   onResetLayout,
   onToast,
+  onSaved,
 }: {
   title: string;
   gotras: Record<string, Gotra>;
   data: FamilyKnowledgeGraph;
+  nodes: ExportNode[];
   fileHandle: FileSystemFileHandleLike | null;
   onResetLayout: () => void;
   onToast?: (message: string, kind?: "success" | "error" | "info") => void;
+  /** Called after Save-to-file or JSON export succeeds (clears dirty chip). */
+  onSaved?: () => void;
 }) {
-  const { getNodes } = useReactFlow();
+  const getNodes = () => nodes;
   const [busy, setBusy] = useState<"png" | "pdf" | "jpeg" | "save" | "json" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -103,6 +136,7 @@ export function ExportControls({
       await writable.write(JSON.stringify(data, null, 2));
       await writable.close();
       setSaved(true);
+      onSaved?.();
       onToast?.("Saved to your family file");
       setTimeout(() => setSaved(false), 2000);
     } catch (e) {
@@ -123,6 +157,7 @@ export function ExportControls({
       link.href = URL.createObjectURL(blob);
       link.click();
       URL.revokeObjectURL(link.href);
+      onSaved?.();
       onToast?.("JSON exported — keep it safe, it is your tree");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Export failed");

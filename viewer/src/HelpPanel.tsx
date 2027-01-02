@@ -1,4 +1,4 @@
-import { Modal } from "./ui";
+import { Modal, ModalCloseButton } from "./ui";
 
 
 
@@ -7,7 +7,7 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
     <Modal label="How to build a family tree here" onClose={onClose}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h3 style={{ margin: 0 }}>How to build a family tree here</h3>
-          <button onClick={onClose}>✕</button>
+          <ModalCloseButton onClick={onClose} aria-label="Close help">✕</ModalCloseButton>
         </div>
         <ol style={{ fontSize: 14, lineHeight: 1.6, paddingLeft: 20 }}>
           <li>

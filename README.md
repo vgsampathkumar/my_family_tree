@@ -29,7 +29,7 @@ See [`requirements/requirements_and_implementation_plan.md`](requirements/requir
 | Phase 6 — Handwritten/multi-format ingestion | *(built as Phase 10)* | See Phase 10 below |
 | Phase 7 — Privacy & sharing, accounts | *(not built — architecture only)* | See requirements doc, Phase 7 |
 | Phase 8 — Chat/voice assistant | *(superseded by Phase 9)* | See requirements doc, Phase 9 |
-| Sample tree, tests & CI | `main` | Synthetic Raghavan sample family, 154 Vitest tests, GitHub Actions CI |
+| Sample tree, tests & CI | `main` | Synthetic Raghavan sample family, 164 Vitest tests, GitHub Actions CI |
 | Phase 9 — Agentic assistant & self-explanatory UX | `phase-9-agentic-assistant-ui` | See [docs/phase-9-agentic-assistant.md](docs/phase-9-agentic-assistant.md) |
 | Phase 10 — Handwritten ingestion, demo video & UI simplification | `phase-10-handwritten-ingestion` | See [docs/phase-10-handwritten-ingestion.md](docs/phase-10-handwritten-ingestion.md) |
 | Phase 11 — North-India coverage, gotra combobox, demo music | `phase-11-north-india-gotra` | See [docs/north-india-gotra-research.md](docs/north-india-gotra-research.md) |
@@ -56,7 +56,7 @@ See [`requirements/requirements_and_implementation_plan.md`](requirements/requir
 cd viewer
 npm install
 npm run dev     # local dev server
-npm test        # Vitest suite (154 tests)
+npm test        # Vitest suite (164 tests)
 npm run build   # typecheck + production build
 npm run lint    # oxlint
 ```
@@ -103,3 +103,7 @@ node scripts/validate-graph.mjs path/to/your/family_knowledge_graph.json
 ```
 
 Reports duplicate IDs, dangling edge/union/gotra/tree references, and empty placeholder nodes without modifying the file.
+
+## License
+
+[MIT](LICENSE) © 2027 Sampath Kumar. (Chosen for portfolio openness — the owner can change this; sample families are fictional and no real family data is in this repo.)

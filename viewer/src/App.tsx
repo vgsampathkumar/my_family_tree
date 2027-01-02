@@ -1,10 +1,7 @@
 import { useMemo, useState, useCallback, useReducer, useRef, useEffect, lazy, Suspense } from "react";
-import { ReactFlow, ReactFlowProvider, Background, Controls, MiniMap, MarkerType, useReactFlow, type Node, type NodeChangeset } from "@xyflow/react";
-import "@xyflow/react/dist/style.css";
+import type { Node, NodeChangeset } from "@xyflow/react";
 import type { FamilyKnowledgeGraph, Person, Edge, LayoutMode } from "./graphTypes";
 import { buildLayout, type BuiltGraph, PERSON_WIDTH, PERSON_HEIGHT, UNION_SIZE } from "./layout";
-import { PersonNode } from "./nodes/PersonNode";
-import { UnionNode } from "./nodes/UnionNode";
 import { FileLoader, type FileSystemFileHandleLike } from "./FileLoader";
 import { Sidebar } from "./Sidebar";
 import { DetailsPanel } from "./DetailsPanel";
@@ -24,13 +21,15 @@ import { sampleGraph } from "./sampleGraph";
 import { AssistantPanel, InsightsPanel } from "./AssistantPanel";
 import { computeInsights } from "./insightEngine";
 import { GuidedTour, TOUR_DONE_KEY, type TourStep } from "./GuidedTour";
+// Canvas (React Flow) is lazy so the landing page ships without it.
+const CanvasView = lazy(() => import("./CanvasView"));
 const HandwrittenIngestion = lazy(() =>
   import("./handwritten/HandwrittenIngestion").then((m) => ({ default: m.HandwrittenIngestion }))
 );
 import { detailsVisible, overlayAfterExplicitSelect, toggleOverlay, type OverlayPanel } from "./panelState";
 import { ConfirmDialog, Spinner, ToastRegion, useToasts } from "./ui";
-
-const nodeTypes = { person: PersonNode, union: UnionNode };
+import { PersonOptions } from "./PersonSearchList";
+import { useListboxIds, useListboxNavigation } from "./listboxHooks";
 
 type Selection =
   | { kind: "person"; id: string }
@@ -44,36 +43,21 @@ function nodeDims(n: Node): { w: number; h: number } {
   return n.type === "union" ? { w: UNION_SIZE, h: UNION_SIZE } : { w: PERSON_WIDTH, h: PERSON_HEIGHT };
 }
 
-/**
- * First-load camera: frame the eldest generations at a readable zoom
- * instead of shrinking the whole tree to fit (tiny, unreadable text).
- * Runs once per loaded graph; the user can zoom/fit freely afterwards.
- */
-function InitialFit({ graph, graphKey }: { graph: BuiltGraph | null; graphKey: string }) {
-  const { fitView } = useReactFlow();
-  const doneFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (!graph || graph.nodes.length === 0 || doneFor.current === graphKey) return;
-    doneFor.current = graphKey;
-    const minY = Math.min(...graph.nodes.map((n) => n.position.y));
-    const topNodes = graph.nodes.filter((n) => n.position.y <= minY + PERSON_HEIGHT * 3.2);
-    const t = setTimeout(() => {
-      fitView({ nodes: topNodes, padding: 0.18, maxZoom: 0.85, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 350 });
-    }, 30);
-    return () => clearTimeout(t);
-  }, [graph, graphKey, fitView]);
-  return null;
+// Shareable demo links (Iteration 3): ?view=sample opens the Raghavan
+// sample, ?view=handwritten opens the notebook reader.
+function initialView(): string | null {
+  try { return new URLSearchParams(window.location.search).get("view"); } catch { return null; }
 }
 
 export default function App() {
   const [brand, setBrand] = useBrand();
-  const [data, rawDispatch] = useReducer(graphReducer, null);
+  const [data, rawDispatch] = useReducer(graphReducer, null, () => (initialView() === "sample" ? structuredClone(sampleGraph) : null));
   const [fileHandle, setFileHandle] = useState<FileSystemFileHandleLike | null>(null);
   const [graph, setGraph] = useState<BuiltGraph | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => initialView() === "sample");
   const [relayouting, setRelayouting] = useState(false);
   const [search, setSearch] = useState("");
-  const [activeGotras, setActiveGotras] = useState<Set<string>>(new Set());
+  const [activeGotras, setActiveGotras] = useState<Set<string>>(() => (initialView() === "sample" ? new Set(Object.keys(sampleGraph.gotras)) : new Set()));
   const [selection, setSelection] = useState<Selection>(null);
   const [addingFirstPerson, setAddingFirstPerson] = useState(false);
   const [addingPerson, setAddingPerson] = useState(false);
@@ -85,13 +69,19 @@ export default function App() {
   // renders behind either — see panelState.ts.
   const [overlay, setOverlay] = useState<OverlayPanel>(null);
   const [dismissedInsights, setDismissedInsights] = useState<Set<string>>(new Set());
-  const [showTour, setShowTour] = useState(false);
-  const [isSample, setIsSample] = useState(false);
-  const [showHandwritten, setShowHandwritten] = useState(false);
+  const [showTour, setShowTour] = useState(() => {
+    if (initialView() !== "sample") return false;
+    try { return localStorage.getItem(TOUR_DONE_KEY) !== "1"; } catch { return true; }
+  });
+  const [isSample, setIsSample] = useState(() => initialView() === "sample");
+  const [showHandwritten, setShowHandwritten] = useState(() => initialView() === "handwritten");
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === "undefined" || window.innerWidth > 860);
   const [undoStack, setUndoStack] = useState<FamilyKnowledgeGraph[]>([]);
   const { toasts, push: toast } = useToasts();
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  // Dirty-state chip (Iteration 3): true after any edit since load/save.
+  const [dirty, setDirty] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
   const dataRef = useRef<FamilyKnowledgeGraph | null>(null);
   const layoutSeqRef = useRef(0);
   useEffect(() => {
@@ -105,7 +95,9 @@ export default function App() {
     // edit) are one-click reversible. LOAD/NEW_BLANK reset history.
     if (action.type === "LOAD" || action.type === "NEW_BLANK") {
       setUndoStack([]);
+      setDirty(false);
     } else if (dataRef.current) {
+      setDirty(true);
       const snapshot = dataRef.current;
       setUndoStack((prev) => [...prev.slice(-49), snapshot]);
     }
@@ -117,6 +109,7 @@ export default function App() {
       const previous = prev[prev.length - 1];
       if (!previous) return prev;
       lastActionTypeRef.current = "LOAD";
+      setDirty(true);
       rawDispatch({ type: "LOAD", data: previous });
       toast("Undone — previous state restored", "info");
       return prev.slice(0, -1);
@@ -124,20 +117,23 @@ export default function App() {
   }, [toast]);
 
   useEffect(() => {
-    if (undoStack.length === 0) return;
+    if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [undoStack.length]);
+  }, [dirty]);
 
   useEffect(() => {
     if (!data) {
       setGraph(null);
       return;
     }
-    if (import.meta.env.DEV) {
-      const issues = findIntegrityIssues(data);
-      if (issues.length > 0) console.warn("[graph integrity]", issues);
+    const issues = findIntegrityIssues(data);
+    if (issues.length > 0) {
+      console.warn("[graph integrity]", issues);
+      if (lastActionTypeRef.current === "LOAD") {
+        toast(`This file has ${issues.length} link issue${issues.length === 1 ? "" : "s"} (dangling, duplicate, or cyclic links). The tree still opens — check Insights.`, "error");
+      }
     }
     setActiveGotras((prev) => {
       const next = new Set(prev);
@@ -218,6 +214,12 @@ export default function App() {
     if (!data || !search.trim()) return null;
     return new Set(searchPeople(data.people, search));
   }, [data, search]);
+  const searchResultIds = useMemo(
+    () => (matchingIds ? [...matchingIds].slice(0, 12) : []),
+    [matchingIds]
+  );
+  const searchNav = useListboxNavigation(searchResultIds.length);
+  const searchIds = useListboxIds();
 
   // Shareable view link (lightweight): selected person lives in the URL
   // hash (#person=<id>) so a copied link reopens on the same person.
@@ -250,25 +252,6 @@ export default function App() {
       };
     });
   }, [graph, activeGotras, matchingIds, data?.styleSettings]);
-
-  const styledEdges = useMemo(() => {
-    if (!graph) return [];
-    const s = data?.styleSettings;
-    const marker =
-      s?.edgeArrow === "arrow"
-        ? { type: MarkerType.Arrow }
-        : s?.edgeArrow === "arrowclosed"
-          ? { type: MarkerType.ArrowClosed }
-          : undefined;
-    return graph.edges.map((e) => {
-      // Bridge (cross-family) and adopted edges carry semantic color/dash
-      // info already baked in by layout.ts -- a global edgeColor override
-      // only applies to plain edges, so the meaningful indicators stay visible.
-      const isSemantic = e.style && (e.style as { stroke?: string }).stroke === "#c0392b";
-      const style = isSemantic || !s?.edgeColor ? e.style : { ...e.style, stroke: s.edgeColor };
-      return { ...e, style, markerEnd: marker };
-    });
-  }, [graph, data?.styleSettings]);
 
   const selectedNodeIds = useMemo(() => (graph ? graph.nodes.filter((n) => n.selected).map((n) => n.id) : []), [graph]);
 
@@ -396,7 +379,6 @@ export default function App() {
 
   const peopleCount = Object.keys(data.people).length;
   return (
-    <ReactFlowProvider>
     <div className="app-shell">
       <BrandHeader
         brand={brand}
@@ -409,16 +391,51 @@ export default function App() {
               <div className="tree-title-meta">
                 {peopleCount} {peopleCount === 1 ? "person" : "people"} · {Object.keys(data.gotras).length} gothrams
                 {search.trim() ? ` · ${matchingIds?.size ?? 0} match${(matchingIds?.size ?? 0) === 1 ? "" : "es"}` : ""}
+                {dirty && (
+                  <>{" "}<span className="dirty-chip" role="status" title={fileHandle ? "You have unsaved changes — use Save to write them back to your file" : "You have unsaved changes — Export JSON to keep them"}>Unsaved changes</span></>
+                )}
               </div>
             </div>
             <div className="topbar-search">
               <input
                 type="search"
+                role="combobox"
+                aria-expanded={searchFocused && search.trim().length > 0}
+                aria-controls={searchIds.listId}
+                aria-autocomplete="list"
+                aria-activedescendant={searchNav.highlight >= 0 && searchResultIds[searchNav.highlight] ? searchIds.optionId(searchResultIds[searchNav.highlight]) : undefined}
                 placeholder="Search people…"
                 aria-label="Search people by name or alias"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setTimeout(() => setSearchFocused(false), 150)}
+                onChange={(e) => { setSearch(e.target.value); searchNav.setHighlight(-1); }}
+                onKeyDown={(e) =>
+                  searchNav.handleKey(
+                    e,
+                    (i) => {
+                      const id = searchResultIds[i];
+                      if (id) { setOverlay(overlayAfterExplicitSelect()); setSelection({ kind: "person", id }); setSearchFocused(false); }
+                    },
+                    () => setSearch("")
+                  )
+                }
               />
+              {searchFocused && search.trim() && (
+                <div className="search-results">
+                  <PersonOptions
+                    data={data}
+                    ids={searchResultIds}
+                    highlight={searchNav.highlight}
+                    listId={searchIds.listId}
+                    optionId={searchIds.optionId}
+                    ariaLabel="Search results"
+                    emptyText={`No one matches “${search.trim()}”`}
+                    onPick={(id) => { setOverlay(overlayAfterExplicitSelect()); setSelection({ kind: "person", id }); setSearchFocused(false); }}
+                    onHighlight={searchNav.setHighlight}
+                  />
+                </div>
+              )}
             </div>
           </>
         }
@@ -453,7 +470,9 @@ export default function App() {
             title={data.title ?? "Family Tree"}
             gotras={data.gotras}
             data={data}
+            nodes={graph?.nodes ?? []}
             fileHandle={fileHandle}
+            onSaved={() => setDirty(false)}
             onResetLayout={() => { dispatch({ type: "RESET_LAYOUT" }); toast("Layout reset to automatic", "info"); }}
             onToast={toast}
           />
@@ -533,38 +552,34 @@ export default function App() {
             onClose={() => setShowStylePanel(false)}
           />
         )}
-        <ReactFlow
-          nodes={styledNodes}
-          edges={styledEdges}
-          nodeTypes={nodeTypes}
-          fitView
-          onlyRenderVisibleElements
-          fitViewOptions={{ padding: 0.18, maxZoom: 0.85 }}
-          minZoom={0.05}
-          style={{ backgroundColor: data.styleSettings?.backgroundColor }}
-          onNodesChange={onNodesChange}
-          onNodeDragStop={(_, node) => dispatch({ type: "SET_POSITION", nodeId: node.id, x: node.position.x, y: node.position.y })}
-          onNodeClick={(_, node) => {
-            setOverlay(overlayAfterExplicitSelect());
-            if (node.type === "person") {
-              setSelection({ kind: "person", id: node.id });
-            } else if (node.type === "union") {
-              setSelection({ kind: "union", id: node.id.slice("union:".length) });
-            }
-          }}
-          onEdgeClick={(_, edge) => {
-            const d = edge.data as { union?: string; personId: string } | undefined;
-            if (d) {
+        <Suspense fallback={<div className="empty-state" style={{ paddingTop: 90 }}><Spinner label="Opening the tree canvas…" /></div>}>
+          <CanvasView
+            nodes={styledNodes}
+            edges={graph?.edges ?? []}
+            graph={graph}
+            graphKey={`${data.title ?? ""}:${Object.keys(data.people).length}`}
+            backgroundColor={data.styleSettings?.backgroundColor}
+            edgeArrow={data.styleSettings?.edgeArrow}
+            edgeColor={data.styleSettings?.edgeColor}
+            onNodesChange={onNodesChange}
+            onNodeDragStop={(node) => dispatch({ type: "SET_POSITION", nodeId: node.id, x: node.position.x, y: node.position.y })}
+            onNodeClick={(node) => {
               setOverlay(overlayAfterExplicitSelect());
-              setSelection({ kind: "edge", match: { union: d.union, personId: d.personId } });
-            }
-          }}
-        >
-          <InitialFit graph={graph} graphKey={`${data.title ?? ""}:${Object.keys(data.people).length}`} />
-          <Background gap={26} size={1.4} color="#ddd0ba" />
-          <Controls position="bottom-left" showInteractive={false} />
-          <MiniMap position="bottom-right" style={{ width: 132, height: 84 }} pannable zoomable nodeColor="#c9a86a" maskColor="rgba(250,247,241,.72)" />
-        </ReactFlow>
+              if (node.type === "person") {
+                setSelection({ kind: "person", id: node.id });
+              } else if (node.type === "union") {
+                setSelection({ kind: "union", id: node.id.slice("union:".length) });
+              }
+            }}
+            onEdgeClick={(edge) => {
+              const d = edge.data as { union?: string; personId: string } | undefined;
+              if (d) {
+                setOverlay(overlayAfterExplicitSelect());
+                setSelection({ kind: "edge", match: { union: d.union, personId: d.personId } });
+              }
+            }}
+          />
+        </Suspense>
         {overlay === "insights" && (
           <InsightsPanel
             insights={insights}
@@ -632,6 +647,5 @@ export default function App() {
       )}
       <ToastRegion toasts={toasts} />
     </div>
-    </ReactFlowProvider>
   );
 }

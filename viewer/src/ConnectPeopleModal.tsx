@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
-import { Modal } from "./ui";
+import { Modal, ModalCloseButton } from "./ui";
 import type { FamilyKnowledgeGraph } from "./graphTypes";
 import { searchPeople } from "./peopleSearch";
+import { PersonOptions } from "./PersonSearchList";
+import { useListboxIds, useListboxNavigation } from "./listboxHooks";
 
 
 
@@ -25,6 +27,8 @@ export function PersonPicker({
     const ids = searchPeople(data.people, query).filter((id) => id !== excludeId);
     return ids.slice(0, 20);
   }, [data.people, query, excludeId]);
+  const { highlight, setHighlight, handleKey } = useListboxNavigation(results.length);
+  const { listId, optionId } = useListboxIds();
 
   return (
     <div>
@@ -40,26 +44,30 @@ export function PersonPicker({
         <>
           <input
             type="text"
-            placeholder="Search by name…"
+            role="combobox"
+            aria-expanded={results.length > 0}
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={highlight >= 0 && results[highlight] ? optionId(results[highlight]) : undefined}
+            aria-label={`${label} — search by name`}
+            placeholder="Search by name… (↑↓ + Enter)"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); setHighlight(-1); }}
+            onKeyDown={(e) => handleKey(e, (i) => results[i] && onSelect(results[i]), () => setQuery(""))}
             style={{ width: "100%", padding: 6, marginTop: 4, boxSizing: "border-box" }}
           />
-          <div style={{ overflowY: "auto", maxHeight: 140, border: results.length ? "1px solid #ddd" : "none", borderRadius: 4 }}>
-            {results.map((id) => {
-              const p = data.people[id];
-              const gotra = p.gotra ? data.gotras[p.gotra] : undefined;
-              return (
-                <div
-                  key={id}
-                  onClick={() => onSelect(id)}
-                  style={{ padding: "6px 8px", cursor: "pointer", fontSize: 13, display: "flex", alignItems: "center", gap: 6 }}
-                >
-                  {gotra && <span style={{ width: 8, height: 8, borderRadius: "50%", background: gotra.color }} />}
-                  {p.name || "(unnamed)"}
-                </div>
-              );
-            })}
+          <div style={{ border: query.trim() ? "1px solid #ddd" : "none", borderRadius: 4, marginTop: 2 }}>
+            <PersonOptions
+              data={data}
+              ids={results}
+              highlight={highlight}
+              listId={listId}
+              optionId={optionId}
+              ariaLabel={`${label} matches`}
+              emptyText={query.trim() ? `No one matches “${query.trim()}”` : undefined}
+              onPick={onSelect}
+              onHighlight={setHighlight}
+            />
           </div>
         </>
       )}
@@ -104,7 +112,7 @@ export function ConnectPeopleModal({
           </select>
         </label>
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8 }}>
-          <button onClick={onCancel}>Cancel</button>
+          <ModalCloseButton onClick={onCancel}>Cancel</ModalCloseButton>
           <button disabled={!personA || !personB} onClick={confirm}>
             Connect
           </button>

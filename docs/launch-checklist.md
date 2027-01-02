@@ -1,72 +1,69 @@
-# Launch checklist — Paramparai / Vamsavali (Iteration 2, Phase 13)
+# Launch checklist — Paramparai / Vamsavali (Iteration 3, Phase 14 — final audit)
 
 Status key: ✅ pass · ⚠️ partial/remaining · ❌ fail
+Final audit 2027-01-01 (headless Chromium walkthrough of production build,
+desktop 1440×900 + mobile 390×844, screenshots `demo/launch-01…05*.png`,
+zero console errors/exceptions on landing, sample, handwritten).
 
 ## First-run / UX
 | Item | Status | Notes |
 |---|---|---|
-| Landing explains value in 10s, one primary CTA | ✅ | Hero + handwritten primary, sample secondary (Phase 12) |
-| Sample tree without account/file | ✅ | Raghavan fictional family |
-| Guided tour, skippable, progress shown | ✅ | Progress bars, ←/→ keys, Esc, autofocus Next (Phase 13) |
-| Empty states (no tree / no insights / no search match) | ✅ | Empty canvas card, insights empty state |
-| Loading states | ✅ | Spinner for layout + lazy handwritten chunk |
-| Toast feedback (save/export/undo/add/delete/reset) | ✅ | ToastRegion aria-live, Phase 13 |
-| Confirm before destructive delete | ✅ | ConfirmDialog + Undo toast, Phase 13 |
-| Form validation messages | ✅ | Person form inline errors, aria-invalid/describedby |
-| Bad-file error is friendly + recoverable | ✅ | Distinct invalid-JSON vs wrong-schema messages, dismiss |
-| Unsupported browser guidance | ✅ | File System Access note; noscript message; ErrorBoundary |
-| Micro-interactions/transitions | ✅ | Modal/inspector/menu/chat/toast entrances, button press, backdrop fade; reduced-motion respected incl. fitView |
-| Exit animations | ⚠️ | Entrances only; exits unmount instantly — next iteration |
+| Landing explains value in 10s, one primary CTA | ✅ | Hero + handwritten primary, sample secondary |
+| Sample tree without account/file | ✅ | Raghavan fictional family; deep link `?view=sample` |
+| Handwritten demo without account | ✅ | Deep link `?view=handwritten` |
+| Guided tour, skippable, progress shown | ✅ | Progress bars, ←/→ keys, Esc |
+| Empty / loading states | ✅ | Empty canvas card, layout + lazy-chunk spinners |
+| Toast feedback | ✅ | aria-live, exit animation (Phase 14) |
+| Confirm before destructive delete | ✅ | ConfirmDialog + Undo toast |
+| Form validation / bad-file errors | ✅ | Inline errors; friendly recoverable file errors |
+| Micro-interactions + exit animations | ✅ | Modal/menu/toast/inspector entrances AND exits; reduced-motion respected |
+| Dirty-state indicator | ✅ | "Unsaved changes" chip in top bar, clears on Save/JSON export; beforeunload guard |
+| Mobile layout | ✅ | Bottom-sheet inspector, scrollable top-bar action row (audit fix) |
 
 ## Accessibility
 | Item | Status | Notes |
 |---|---|---|
-| Modal role/aria-modal/label, focus trap, Esc, focus restore | ✅ | Shared `Modal` in `ui.tsx`, all 5 modals |
+| Modal role/aria-modal/label, focus trap, Esc, focus restore | ✅ | Shared `Modal`, all modals |
 | Skip link | ✅ | Landing + workspace |
-| Keyboard: tour arrows, combobox, menus | ✅ | Gotra combobox + tour; canvas keyboard via React Flow |
+| Keyboard: tour, menus, comboboxes, pickers, search | ✅ | APG menu keys; combobox+listbox with aria-activedescendant in gotra picker, person pickers, top-bar search results (Phase 14) |
 | aria-live for toasts/layout | ✅ | |
-| Contrast (maroon/gold on paper) | ✅ | Primary text/buttons AA; gold used for accents/large only |
-| Full screen-reader canvas alternative | ⚠️ | Tree is visual; Ask/insights/search provide text paths. Dedicated list view = future |
+| Contrast | ✅ | Primary text/buttons AA; gold accents/large only |
+| Full screen-reader canvas alternative | ⚠️ | Ask/insights/search give text paths; dedicated list view = future phase |
 
-## Performance
+## Performance (Lighthouse-style, production build)
 | Item | Status | Notes |
 |---|---|---|
-| Initial JS | ✅ | 2,498 kB → ~591 kB total initial (123 kB app + react/xyflow vendor chunks); gzip ~189 kB |
-| ELK lazy | ✅ | 1,465 kB chunk only on first layout |
-| Export libs lazy | ✅ | jsPDF/html-to-image dynamic import |
-| Handwritten lazy | ✅ | 28.6 kB on demand |
+| Landing initial JS | ✅ | ≈354 kB raw / ≈107 kB gzip (app 131 kB + react vendor 224 kB) + 24 kB CSS (5.9 kB gzip) |
+| Canvas code-split | ✅ | React Flow (244 kB) + CanvasView lazy — only when a tree opens (Phase 14) |
+| ELK worker | ✅ | Layout in Web Worker (elk-api 4.4 kB + worker asset), main-thread fallback (Phase 14) |
+| Export/handwritten lazy | ✅ | jsPDF/html-to-image/handwritten on demand |
 | Large-tree rendering | ✅ | memo(PersonNode), onlyRenderVisibleElements |
-| Landing without canvas code | ⚠️ | ReactFlow still in initial bundle; CanvasView split is next big win (~140 kB gzip target) |
-| ELK in worker | ⚠️ | Main-thread layout; fine ≤~700 people, worker evaluation pending |
 
 ## SEO / sharing / platform
 | Item | Status | Notes |
 |---|---|---|
-| Title/description/canonical/theme-color | ✅ | |
-| OG + Twitter cards, 1200×630 image | ✅ | og-image.png from redesigned landing |
-| Prerendered hero text in #root | ✅ | Indexable + faster LCP |
-| Favicon branded (not Vite stock) | ✅ | Tree mark SVG |
-| apple-touch-icon / webmanifest | ⚠️ | SVG only; add PNG 180×180 next |
-| 404 page | ✅ | public/404.html, noindex; verify Vercel serves it post-deploy |
-| robots.txt + sitemap.xml | ✅ | |
-| Print styles | ⚠️ | Chrome hidden, @page landscape, color-adjust exact; wide trees still clip — PDF/PNG export is the reliable print path |
-| LICENSE file | ❌ | Still missing — owner decision (MIT recommended for portfolio) |
+| Title/description/canonical/theme-color | ✅ | Verified in built index.html |
+| OG + Twitter cards, 1200×630 image | ✅ | og-image.png verified size; live preview verify post-deploy |
+| Prerendered hero text | ✅ | Indexable + faster LCP |
+| Favicon + apple-touch-icon + manifest | ✅ | 180×180 PNG, icon-192/512, site.webmanifest (Phase 14) |
+| 404 / robots / sitemap | ✅ | Present in build; verify Vercel serves 404 post-deploy |
+| Print styles | ⚠️ | Chrome hidden, landscape; PDF/PNG export is the reliable print path |
+| LICENSE | ✅ | MIT © Sampath Kumar — owner can change (Phase 14) |
 
 ## Quality gates
 | Item | Status | Notes |
 |---|---|---|
-| Tests | ✅ | 154/154 Vitest |
-| Build | ✅ | tsc + vite clean |
-| Lint | ✅ | 0 errors, 2 warnings (pre-existing set-state-in-effect; ui.tsx fast-refresh) |
+| Tests | ✅ | 164/164 Vitest (incl. graph-link validation) |
+| Build / lint | ✅ | tsc + vite clean; lint 0 errors, 2 pre-existing warnings |
 | CI on push | ✅ | GitHub Actions lint/test/build |
-| Privacy: no upload, sample fictional | ✅ | Local-only processing, open-weights path |
-| Real-data verification (706 people) | ⚠️ | Laptop Claude Code prompt 01, awaiting Sampath run |
+| Graph-link validation | ✅ | Dangling/self/duplicate/cycle detection, load warning, reducer guards (Phase 14) |
+| Privacy: no upload, sample fictional | ✅ | Local-only; open-weights path |
 | Demo video with audible music | ✅ | 77.5s, −15 dB mean |
+| Fresh-eyes walkthrough | ✅ | `demo/launch-*.png`, no console errors |
 
-## Remaining before public launch announcement
-1. LICENSE decision + file.
-2. CanvasView code-split (landing perf) + ELK worker evaluation.
-3. apple-touch-icon; verify 404 + OG preview on live URL after deploy.
-4. Exit animations; screen-reader list view.
-5. Real-data laptop verification; README screenshots refresh with Phase 12/13 UI.
-6. Accessibility audit P0/P1 remainder: keyboard person pickers + search results list, combobox/menu ARIA patterns, panel Escape/focus, tour trap/replay, chat live region, dirty-state chip + discard confirms, graph-link validation (duplicate/cycle), picker/search zero-states. (Fixed post-audit: schema validation, layout catch+sequence, modal mount-once trap, Cancel focus, beforeunload, contrast tokens, dim opacity.)
+## True remaining before public launch announcement
+1. **Real-data laptop verification** — Claude Code prompt 01 on Sampath's
+   laptop (`C:\sampath\family_tree`): 706-person file loads/validates,
+   insights sanity, screenshots from sample data only.
+2. Post-deploy spot-check on live URL: 404 page + OG preview card.
+3. Optional/future: screen-reader list view, README screenshot refresh.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findIntegrityIssues } from "./graphIntegrity";
-import { searchPeople } from "./peopleSearch";
+import { nextHighlight, searchPeople } from "./peopleSearch";
 import { makeFamily, makeGraph, person } from "./__tests__/fixtures";
 
 describe("findIntegrityIssues", () => {
@@ -52,5 +52,23 @@ describe("searchPeople", () => {
     expect(searchPeople(people, "")).toEqual([]);
     expect(searchPeople(people, "   ")).toEqual([]);
     expect(searchPeople(people, "zzz")).toEqual([]);
+  });
+});
+
+describe("nextHighlight (picker/search keyboard navigation)", () => {
+  it("moves and wraps with arrows", () => {
+    expect(nextHighlight(-1, "ArrowDown", 3)).toBe(0);
+    expect(nextHighlight(0, "ArrowDown", 3)).toBe(1);
+    expect(nextHighlight(2, "ArrowDown", 3)).toBe(0);
+    expect(nextHighlight(0, "ArrowUp", 3)).toBe(2);
+    expect(nextHighlight(-1, "ArrowUp", 3)).toBe(2);
+  });
+  it("supports Home/End/Page keys and ignores other keys", () => {
+    expect(nextHighlight(2, "Home", 5)).toBe(0);
+    expect(nextHighlight(0, "End", 5)).toBe(4);
+    expect(nextHighlight(0, "PageDown", 20)).toBe(5);
+    expect(nextHighlight(3, "PageUp", 20)).toBe(0);
+    expect(nextHighlight(0, "a", 5)).toBeNull();
+    expect(nextHighlight(0, "ArrowDown", 0)).toBeNull();
   });
 });

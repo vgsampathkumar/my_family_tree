@@ -145,3 +145,36 @@ styles, emoji iconography, centred 1126px scaffold column.
 - Performance: ELK + jsPDF + html-to-image + handwritten ingestion lazy-loaded; vendor chunks; memo(PersonNode); onlyRenderVisibleElements. Initial JS 2,498 kB → ~591 kB (gzip ~785 → ~189 kB).
 - SEO/sharing: meta description, canonical, OG/Twitter 1200×630, prerendered hero, branded favicon (was stock Vite), 404.html, robots.txt, sitemap.xml, print styles (@page landscape, color-adjust).
 - 154 tests green, build clean, lint 0 errors (2 warnings). Remaining: LICENSE decision, CanvasView split, ELK worker, apple-touch-icon, exit animations, SR list view, real-data laptop verification.
+
+## Phase 14 — Launch iteration 3 (branch `phase-14-launch-iteration-3`)
+
+- LICENSE: MIT added (© Sampath Kumar; owner can change). apple-touch-icon
+  180×180 + icon-192/512 + site.webmanifest + mobile-web-app meta.
+- Exit animations: modal/backdrop/menu/toast fade-slide out (170/130/220 ms),
+  reduced-motion closes instantly; ModalCloseButton for modal footers.
+- Keyboard/ARIA: person pickers (Connect, Link) and top-bar search results
+  are combobox+listbox with Arrow/Home/End/Page + Enter + Escape and
+  aria-activedescendant; gotra combobox gains aria-controls/activedescendant
+  and custom entry in the keyboard cycle; OverflowMenu implements APG menu
+  keys (arrows rove, Escape returns focus, Tab closes).
+- Dirty-state chip in top bar ("Unsaved changes"), cleared on Save/JSON
+  export; beforeunload now keyed to dirty.
+- Graph-link validation (`graphIntegrity.ts`): dangling refs, self-links,
+  duplicate edges/unions, partner-is-child, ancestry cycles; load-time
+  warning toast; reducer refuses self-marriage, duplicate unions, and
+  cycle-creating parent-child links. +10 tests (164 total).
+- ELK in a Web Worker (elk-api + elk-worker asset) with one-time fallback
+  to main-thread bundled ELK; tests/non-browser use bundled directly.
+- CanvasView code-split: React Flow lazy-loads only when a tree opens;
+  ExportControls decoupled from xyflow (own bounds/viewport math).
+  Landing initial JS ≈ 354 kB raw / ≈107 kB gzip (+6 kB CSS), down from
+  ~591 kB / ~189 kB gzip. xyflow (244 kB) + ELK worker load on demand.
+- Shareable deep links: `?view=sample`, `?view=handwritten`.
+- Final launch audit: fresh-eyes screenshots `demo/launch-01…05*.png`
+  (landing/sample/handwritten desktop, landing/sample mobile) via headless
+  Chromium, zero console errors; mobile top-bar action row fix; meta/OG/
+  manifest/icon assets verified 200 with correct sizes.
+- Remaining (true blockers only): real-data laptop verification
+  (Claude Code prompt 01, Sampath's `C:\sampath\family_tree`), verify
+  404/OG on live URL post-deploy, SR list view (future), README screenshot
+  refresh optional.

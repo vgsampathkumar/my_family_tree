@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Modal } from "./ui";
+import { Modal, ModalCloseButton } from "./ui";
 import type { FamilyKnowledgeGraph } from "./graphTypes";
 import { PersonPicker } from "./ConnectPeopleModal";
 import { findRelationship, type RelationshipResult } from "./relationshipFinder";
@@ -27,7 +27,7 @@ export function RelationshipFinderPanel({ data, onClose }: { data: FamilyKnowled
         <PersonPicker data={data} label="Person A" excludeId={personB ?? undefined} selectedId={personA} onSelect={(id) => { setPersonA(id || null); setResult(null); }} />
         <PersonPicker data={data} label="Person B" excludeId={personA ?? undefined} selectedId={personB} onSelect={(id) => { setPersonB(id || null); setResult(null); }} />
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-          <button onClick={onClose}>Close</button>
+          <ModalCloseButton onClick={onClose}>Close</ModalCloseButton>
           <button disabled={!personA || !personB} onClick={find}>
             Find relationship
           </button>

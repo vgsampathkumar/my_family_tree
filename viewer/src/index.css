@@ -264,3 +264,23 @@ input[aria-invalid="true"]{border-color:var(--danger)!important;outline-color:va
   .modal-backdrop,.menu,.skip-link,.sidebar-toggle{display:none!important}
   .person-card,.avatar,.gotra-chip{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* Exit animations (Iteration 3) — entrances existed; exits now match.
+   The global prefers-reduced-motion rule above disables all of these. */
+.modal-exit{animation:modal-out .17s ease-in forwards}
+@keyframes modal-out{to{opacity:0;transform:translateY(6px) scale(.985)}}
+.modal-backdrop-exit{animation:backdrop-out .17s ease-in forwards}
+@keyframes backdrop-out{to{opacity:0}}
+.menu-exit{animation:menu-out .13s ease-in forwards}
+@keyframes menu-out{to{opacity:0;transform:translateY(-3px)}}
+.toast-exit{animation:toast-out .22s ease-in forwards}
+@keyframes toast-out{to{opacity:0;transform:translateY(8px)}}
+.search-results{position:absolute;top:calc(100% + 6px);left:0;right:0;min-width:260px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);z-index:60;animation:menu-in .14s ease-out}
+.dirty-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;color:#8a5a00;background:#fdf0d3;border:1px solid #e8cf8f;border-radius:var(--radius-pill);padding:2px 9px;white-space:nowrap}
+.dirty-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:#d99a06}
+/* Mobile top bar (Iteration 3 audit): one scrollable action row instead
+   of wrapping buttons under the search field. */
+@media (max-width:640px){
+  .topbar-actions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}
+  .topbar-actions::-webkit-scrollbar{display:none}
+  .dirty-chip{font-size:10px;padding:1px 7px}
+}

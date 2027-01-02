@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
-import { Modal } from "./ui";
+import { Modal, ModalCloseButton } from "./ui";
 import type { FamilyKnowledgeGraph } from "./graphTypes";
 import { searchPeople } from "./peopleSearch";
+import { PersonOptions } from "./PersonSearchList";
+import { useListboxIds, useListboxNavigation } from "./listboxHooks";
 
 
 
@@ -28,6 +30,8 @@ export function LinkPersonModal({
     const ids = searchPeople(data.people, query).filter((id) => id !== excludePersonId);
     return ids.slice(0, 30);
   }, [data.people, query, excludePersonId]);
+  const { highlight, setHighlight, handleKey } = useListboxNavigation(results.length);
+  const { listId, optionId } = useListboxIds();
 
   return (
     <Modal label="Link an existing person" onClose={onCancel}>
@@ -35,39 +39,35 @@ export function LinkPersonModal({
         <input
           autoFocus
           type="text"
-          placeholder="Search by name…"
+          role="combobox"
+          aria-expanded={results.length > 0}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={highlight >= 0 && results[highlight] ? optionId(results[highlight]) : undefined}
+          aria-label="Search by name"
+          placeholder="Search by name… (↑↓ + Enter)"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
             setSelectedId(null);
+            setHighlight(-1);
           }}
+          onKeyDown={(e) => handleKey(e, (i) => results[i] && setSelectedId(results[i]), () => setQuery(""))}
           style={{ width: "100%", padding: 6 }}
         />
-        <div style={{ overflowY: "auto", maxHeight: 220, border: "1px solid #ddd", borderRadius: 4 }}>
-          {results.length === 0 && query.trim() && <div style={{ padding: 8, fontSize: 13, color: "#777" }}>No matches</div>}
-          {results.map((id) => {
-            const p = data.people[id];
-            const gotra = p.gotra ? data.gotras[p.gotra] : undefined;
-            return (
-              <div
-                key={id}
-                onClick={() => setSelectedId(id)}
-                style={{
-                  padding: "6px 8px",
-                  cursor: "pointer",
-                  background: selectedId === id ? "#eef3ff" : "transparent",
-                  fontSize: 13,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
-                {gotra && <span style={{ width: 8, height: 8, borderRadius: "50%", background: gotra.color }} />}
-                {p.name || "(unnamed)"}
-                {gotra && <span style={{ color: "#888" }}>— {gotra.name}</span>}
-              </div>
-            );
-          })}
+        <div style={{ border: "1px solid #ddd", borderRadius: 4 }}>
+          <PersonOptions
+            data={data}
+            ids={results}
+            highlight={highlight}
+            selectedId={selectedId}
+            listId={listId}
+            optionId={optionId}
+            ariaLabel="People matching your search"
+            emptyText={query.trim() ? `No one matches “${query.trim()}”` : "Start typing a name to search."}
+            onPick={setSelectedId}
+            onHighlight={setHighlight}
+          />
         </div>
         {!lockedRelation && (
           <label style={{ fontSize: 12, fontWeight: 600 }}>
@@ -80,7 +80,7 @@ export function LinkPersonModal({
           </label>
         )}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8 }}>
-          <button onClick={onCancel}>Cancel</button>
+          <ModalCloseButton onClick={onCancel}>Cancel</ModalCloseButton>
           <button disabled={!selectedId} onClick={() => selectedId && onConfirm(selectedId, relation)}>
             Link
           </button>

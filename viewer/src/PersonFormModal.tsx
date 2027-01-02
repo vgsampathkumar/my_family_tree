@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { Modal } from "./ui";
+import { Modal, ModalCloseButton } from "./ui";
 import type { Gotra, NewPersonInput } from "./graphTypes";
 import { GotraCombobox } from "./GotraCombobox";
 
@@ -212,7 +212,7 @@ export function PersonFormModal({
         </details>
 
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8 }}>
-          <button onClick={onCancel}>Cancel</button>
+          <ModalCloseButton onClick={onCancel}>Cancel</ModalCloseButton>
           <button onClick={submit} aria-disabled={!canSubmit}>
             Add
           </button>

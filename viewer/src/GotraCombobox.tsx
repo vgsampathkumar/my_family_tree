@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { normalizeGotraName, searchGotras } from "./gotraCatalog";
 
 // Searchable gotra/gothram picker (Phase 11): start typing, pick from the
@@ -29,11 +29,15 @@ export function GotraCombobox({
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
+  const baseId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const listId = `${baseId}-gotra-listbox`;
+  const optionId = (i: number) => `${baseId}-gotra-opt-${i}`;
 
   const text = query ?? value;
   const results = searchGotras(text, existingNames);
   const customAvailable =
     text.trim() !== "" && !results.some((r) => r.name.toLowerCase() === normalizeGotraName(text).toLowerCase());
+  const optionCount = results.length + (customAvailable ? 1 : 0);
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
@@ -57,7 +61,10 @@ export function GotraCombobox({
       <input
         type="text"
         role="combobox"
-        aria-expanded={open}
+        aria-expanded={open && optionCount > 0}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={open && highlight >= 0 && highlight < optionCount ? optionId(highlight) : undefined}
         aria-label={ariaLabel}
         autoFocus={autoFocus}
         value={text}
@@ -84,13 +91,19 @@ export function GotraCombobox({
           if (e.key === "ArrowDown") {
             e.preventDefault();
             setOpen(true);
-            setHighlight((h) => Math.min(h + 1, results.length - 1));
+            setHighlight((h) => (optionCount === 0 ? 0 : (h + 1) % optionCount));
           } else if (e.key === "ArrowUp") {
             e.preventDefault();
-            setHighlight((h) => Math.max(h - 1, 0));
-          } else if (e.key === "Enter" && open && results[highlight]) {
+            setHighlight((h) => (optionCount === 0 ? 0 : (h - 1 + optionCount) % optionCount));
+          } else if (e.key === "Home" && open) {
             e.preventDefault();
-            commit(results[highlight].name);
+            setHighlight(0);
+          } else if (e.key === "End" && open && optionCount > 0) {
+            e.preventDefault();
+            setHighlight(optionCount - 1);
+          } else if (e.key === "Enter" && open && (results[highlight] || (customAvailable && highlight === results.length))) {
+            e.preventDefault();
+            commit(results[highlight] ? results[highlight].name : text);
           } else if (e.key === "Escape") {
             setOpen(false);
             setQuery(null);
@@ -101,6 +114,8 @@ export function GotraCombobox({
       {open && (results.length > 0 || customAvailable) && (
         <ul
           role="listbox"
+          id={listId}
+          aria-label={`${ariaLabel} suggestions`}
           style={{
             position: "absolute",
             top: "100%",
@@ -121,6 +136,7 @@ export function GotraCombobox({
           {results.map((r, i) => (
             <li
               key={`${r.group}:${r.name}`}
+              id={optionId(i)}
               role="option"
               aria-selected={i === highlight}
               onMouseDown={(e) => {
@@ -145,13 +161,15 @@ export function GotraCombobox({
           ))}
           {customAvailable && (
             <li
+              id={optionId(results.length)}
               role="option"
-              aria-selected={false}
+              aria-selected={highlight === results.length}
+              onMouseEnter={() => setHighlight(results.length)}
               onMouseDown={(e) => {
                 e.preventDefault();
                 commit(text);
               }}
-              style={{ padding: "5px 8px", borderRadius: 6, cursor: "pointer", fontSize: 13, color: "#6d1f2c" }}
+              style={{ padding: "5px 8px", borderRadius: 6, cursor: "pointer", fontSize: 13, color: "#6d1f2c", background: highlight === results.length ? "#f3e8c8" : "transparent" }}
             >
               Use “{text.trim()}” (custom)
             </li>

@@ -1,5 +1,6 @@
 import type { FamilyKnowledgeGraph, Person, Union, Gotra, Edge, CrossFamilyMarriage, NewPersonInput, LayoutMode, StyleSettings, RegionProfile } from "./graphTypes";
 import { normalizeGotraName, sameGotra } from "./gotraCatalog";
+import { linkProblem } from "./graphIntegrity";
 
 export function createBlankGraph(): FamilyKnowledgeGraph {
   return {
@@ -171,6 +172,13 @@ export function addParents(
 }
 
 export function linkExistingSpouse(data: FamilyKnowledgeGraph, personAId: string, personBId: string): FamilyKnowledgeGraph {
+  // Graph-link validation: no self-marriage, no duplicate union for a pair.
+  if (personAId === personBId || !data.people[personAId] || !data.people[personBId]) return data;
+  const already = Object.values(data.unions).some((u) => {
+    const ps = u.partners ?? [];
+    return ps.includes(personAId) && ps.includes(personBId);
+  });
+  if (already) return data;
   const next = cloneGraph(data);
   const unionId = nextId(data, "union");
   next.unions[unionId] = { id: unionId, partners: [personAId, personBId], children: [] };
@@ -180,6 +188,13 @@ export function linkExistingSpouse(data: FamilyKnowledgeGraph, personAId: string
 }
 
 export function linkExistingParentChild(data: FamilyKnowledgeGraph, parentId: string, childId: string): FamilyKnowledgeGraph {
+  // Graph-link validation: reject self-links and ancestry cycles, and
+  // linking a child who is already a child of this parent's union.
+  if (linkProblem(data, parentId, childId)) return data;
+  const alreadyChild = Object.values(data.unions).some(
+    (u) => (u.partners ?? []).includes(parentId) && (u.children ?? []).includes(childId)
+  );
+  if (alreadyChild) return data;
   const next = cloneGraph(data);
   const existingUnion = Object.values(next.unions).find((u) => (u.partners ?? []).includes(parentId));
   const unionId = existingUnion?.id ?? nextId(data, "union");
