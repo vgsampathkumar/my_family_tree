@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { StyleSettings } from "./graphTypes";
+import { ColorSwatchPicker } from "./ColorSwatchPicker";
 
 const panelStyle: CSSProperties = {
   position: "absolute",
@@ -35,15 +36,7 @@ export function StyleSettingsPanel({
         <strong style={{ fontFamily: "var(--font-display)", fontSize: 16, color: "var(--maroon-900)" }}>Canvas style</strong>
         <button className="icon-btn" onClick={onClose} aria-label="Close style settings">×</button>
       </div>
-      <label style={fieldLabel}>
-        Background color
-        <input
-          type="color"
-          value={settings.backgroundColor ?? "#ffffff"}
-          onChange={(e) => onChange({ backgroundColor: e.target.value })}
-          style={{ ...fieldInput, height: 28 }}
-        />
-      </label>
+      <ColorSwatchPicker label="Background colour" value={settings.backgroundColor ?? "#ffffff"} onChange={(c) => onChange({ backgroundColor: c })} />
       <label style={fieldLabel}>
         Node shape
         <select
@@ -67,24 +60,8 @@ export function StyleSettingsPanel({
           style={fieldInput}
         />
       </label>
-      <label style={fieldLabel}>
-        Node font color
-        <input
-          type="color"
-          value={settings.nodeFontColor ?? "#111111"}
-          onChange={(e) => onChange({ nodeFontColor: e.target.value })}
-          style={{ ...fieldInput, height: 28 }}
-        />
-      </label>
-      <label style={fieldLabel}>
-        Edge color
-        <input
-          type="color"
-          value={settings.edgeColor ?? "#999999"}
-          onChange={(e) => onChange({ edgeColor: e.target.value })}
-          style={{ ...fieldInput, height: 28 }}
-        />
-      </label>
+      <ColorSwatchPicker label="Node font colour" value={settings.nodeFontColor ?? "#111111"} onChange={(c) => onChange({ nodeFontColor: c })} />
+      <ColorSwatchPicker label="Edge colour" value={settings.edgeColor ?? "#999999"} onChange={(c) => onChange({ edgeColor: c })} />
       <label style={fieldLabel}>
         Edge arrow
         <select

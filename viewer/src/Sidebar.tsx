@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Gotra, RegionProfile } from "./graphTypes";
 import { GotraCombobox } from "./GotraCombobox";
+import { ColorSwatchPicker } from "./ColorSwatchPicker";
 
 export function Sidebar({
   open,
@@ -22,7 +23,7 @@ export function Sidebar({
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [tamil, setTamil] = useState("");
-  const [color, setColor] = useState("#2a78d6");
+  const [color, setColor] = useState("#2563eb");
 
   function submit() {
     if (!name.trim()) return;
@@ -79,14 +80,22 @@ export function Sidebar({
         {adding && (
           <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 4 }}>
             <GotraCombobox value={name} onChange={setName} existingNames={Object.values(gotras).map((g) => g.name)} />
+            <label htmlFor="gotra-tamil-label" style={{ fontSize: 12, fontWeight: 600 }}>
+              Tamil label (optional) — e.g. பரத்வாஜ
+            </label>
             <input
+              id="gotra-tamil-label"
               type="text"
-              placeholder="Tamil label (optional)"
+              placeholder="பரத்வாஜ"
               value={tamil}
               onChange={(e) => setTamil(e.target.value)}
               style={{ padding: 4, fontSize: 12 }}
+              aria-describedby="gotra-tamil-hint"
             />
-            <input type="color" value={color} onChange={(e) => setColor(e.target.value)} style={{ width: "100%" }} />
+            <span id="gotra-tamil-hint" className="field-hint">
+              Shown beside the gothram name for Tamil-speaking family members. Leave blank if unsure.
+            </span>
+            <ColorSwatchPicker value={color} onChange={setColor} label="Colour" />
             <div style={{ display: "flex", gap: 6 }}>
               <button style={{ fontSize: 12 }} onClick={() => setAdding(false)}>
                 Cancel
