@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Modal } from "./ui";
 import type { FamilyKnowledgeGraph } from "./graphTypes";
 import { searchPeople } from "./peopleSearch";
 
@@ -90,8 +91,7 @@ export function ConnectPeopleModal({
   const nameB = personB ? data.people[personB]?.name || personB : "Person B";
 
   return (
-    <div className="modal-backdrop" onClick={onCancel}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+    <Modal label="Connect two existing people" onClose={onCancel}>
         <h3 style={{ margin: 0 }}>Connect two existing people</h3>
         <PersonPicker data={data} label="Person A" excludeId={personB ?? undefined} selectedId={personA} onSelect={(id) => setPersonA(id || null)} />
         <PersonPicker data={data} label="Person B" excludeId={personA ?? undefined} selectedId={personB} onSelect={(id) => setPersonB(id || null)} />
@@ -109,7 +109,6 @@ export function ConnectPeopleModal({
             Connect
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

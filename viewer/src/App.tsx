@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback, useReducer, useRef, useEffect } from "react";
+import { useMemo, useState, useCallback, useReducer, useRef, useEffect, lazy, Suspense } from "react";
 import { ReactFlow, ReactFlowProvider, Background, Controls, MiniMap, MarkerType, useReactFlow, type Node, type NodeChangeset } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type { FamilyKnowledgeGraph, Person, Edge, LayoutMode } from "./graphTypes";
@@ -24,8 +24,11 @@ import { sampleGraph } from "./sampleGraph";
 import { AssistantPanel, InsightsPanel } from "./AssistantPanel";
 import { computeInsights } from "./insightEngine";
 import { GuidedTour, TOUR_DONE_KEY, type TourStep } from "./GuidedTour";
-import { HandwrittenIngestion } from "./handwritten/HandwrittenIngestion";
+const HandwrittenIngestion = lazy(() =>
+  import("./handwritten/HandwrittenIngestion").then((m) => ({ default: m.HandwrittenIngestion }))
+);
 import { detailsVisible, overlayAfterExplicitSelect, toggleOverlay, type OverlayPanel } from "./panelState";
+import { ConfirmDialog, Spinner, ToastRegion, useToasts } from "./ui";
 
 const nodeTypes = { person: PersonNode, union: UnionNode };
 
@@ -55,7 +58,7 @@ function InitialFit({ graph, graphKey }: { graph: BuiltGraph | null; graphKey: s
     const minY = Math.min(...graph.nodes.map((n) => n.position.y));
     const topNodes = graph.nodes.filter((n) => n.position.y <= minY + PERSON_HEIGHT * 3.2);
     const t = setTimeout(() => {
-      fitView({ nodes: topNodes, padding: 0.18, maxZoom: 0.85, duration: 350 });
+      fitView({ nodes: topNodes, padding: 0.18, maxZoom: 0.85, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 350 });
     }, 30);
     return () => clearTimeout(t);
   }, [graph, graphKey, fitView]);
@@ -87,6 +90,8 @@ export default function App() {
   const [showHandwritten, setShowHandwritten] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === "undefined" || window.innerWidth > 860);
   const [undoStack, setUndoStack] = useState<FamilyKnowledgeGraph[]>([]);
+  const { toasts, push: toast } = useToasts();
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const dataRef = useRef<FamilyKnowledgeGraph | null>(null);
   useEffect(() => {
     dataRef.current = data;
@@ -112,9 +117,10 @@ export default function App() {
       if (!previous) return prev;
       lastActionTypeRef.current = "LOAD";
       rawDispatch({ type: "LOAD", data: previous });
+      toast("Undone — previous state restored", "info");
       return prev.slice(0, -1);
     });
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     if (!data) {
@@ -280,9 +286,11 @@ export default function App() {
   if (!data) {
     return (
       <div className="app-shell">
+        <a className="skip-link" href="#main-content">Skip to main content</a>
         <BrandHeader brand={brand} onSetBrand={setBrand} />
-        <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+        <div id="main-content" style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
           {showHandwritten ? (
+            <Suspense fallback={<div className="empty-state" style={{ paddingTop: 80 }}><Spinner label="Opening handwritten-tree reader…" /></div>}>
             <HandwrittenIngestion
               onCancel={() => setShowHandwritten(false)}
               onBuild={(graph) => {
@@ -292,6 +300,7 @@ export default function App() {
                 handleLoad(graph, null);
               }}
             />
+            </Suspense>
           ) : (
             <FileLoader
               onLoad={handleLoad}
@@ -311,7 +320,7 @@ export default function App() {
         <BrandHeader brand={brand} onSetBrand={setBrand} />
         <div className="empty-state" style={{ paddingTop: 90 }}>
           <div className="glyph" aria-hidden="true">❦</div>
-          <p>Laying out {Object.keys(data.people).length} people…</p>
+          <p><Spinner label={`Laying out ${Object.keys(data.people).length} people…`} /></p>
         </div>
       </div>
     );
@@ -428,11 +437,12 @@ export default function App() {
             gotras={data.gotras}
             data={data}
             fileHandle={fileHandle}
-            onResetLayout={() => dispatch({ type: "RESET_LAYOUT" })}
+            onResetLayout={() => { dispatch({ type: "RESET_LAYOUT" }); toast("Layout reset to automatic", "info"); }}
+            onToast={toast}
           />
         </div>
       </BrandHeader>
-      <div className="workspace">
+      <div className="workspace" id="main-content">
       <Sidebar
         open={sidebarOpen}
         gotras={data.gotras}
@@ -471,6 +481,7 @@ export default function App() {
             onSubmit={(person) => {
               dispatch({ type: "ADD_PERSON", person });
               setAddingFirstPerson(false);
+              toast(`${person.name} added — click them to add family`);
             }}
           />
         )}
@@ -482,6 +493,7 @@ export default function App() {
             onSubmit={(person) => {
               dispatch({ type: "ADD_PERSON", person });
               setAddingPerson(false);
+              toast(`${person.name} added to the tree`);
             }}
           />
         )}
@@ -509,6 +521,7 @@ export default function App() {
           edges={styledEdges}
           nodeTypes={nodeTypes}
           fitView
+          onlyRenderVisibleElements
           fitViewOptions={{ padding: 0.18, maxZoom: 0.85 }}
           minZoom={0.05}
           style={{ backgroundColor: data.styleSettings?.backgroundColor }}
@@ -570,10 +583,7 @@ export default function App() {
             onAddChild={(unionId, newPerson) => dispatch({ type: "ADD_CHILD", unionId, newPerson })}
             onAddParents={(personId, father, mother) => dispatch({ type: "ADD_PARENTS", personId, father, mother })}
             onLinkExisting={(personId, otherId, relation) => dispatch({ type: "LINK_EXISTING", personId, otherId, relation })}
-            onDeletePerson={(id) => {
-              dispatch({ type: "DELETE_PERSON", id });
-              setSelection(null);
-            }}
+            onDeletePerson={(id) => setConfirmDeleteId(id)}
           />
         )}
         {showTour && (
@@ -588,6 +598,22 @@ export default function App() {
         )}
       </div>
       </div>
+      {confirmDeleteId && data.people[confirmDeleteId] && (
+        <ConfirmDialog
+          title={`Delete ${data.people[confirmDeleteId].name}?`}
+          body="This removes the person and their relationship links from the tree. You can undo immediately afterwards with the Undo button."
+          confirmLabel="Delete person"
+          onCancel={() => setConfirmDeleteId(null)}
+          onConfirm={() => {
+            const name = data.people[confirmDeleteId].name;
+            dispatch({ type: "DELETE_PERSON", id: confirmDeleteId });
+            setSelection(null);
+            setConfirmDeleteId(null);
+            toast(`${name} deleted — Undo is available`, "info");
+          }}
+        />
+      )}
+      <ToastRegion toasts={toasts} />
     </div>
     </ReactFlowProvider>
   );

@@ -56,6 +56,8 @@ export function GuidedTour({
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") finish();
+      if (e.key === "ArrowRight") setIndex((i) => Math.min(i + 1, steps.length - 1));
+      if (e.key === "ArrowLeft") setIndex((i) => Math.max(i - 1, 0));
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -103,7 +105,7 @@ export function GuidedTour({
             height: rect.height + pad * 2,
             borderRadius: 10,
             boxShadow: "0 0 0 9999px rgba(20, 30, 25, 0.55)",
-            border: "2px solid #2e9e68",
+            border: "2px solid #c19a2e",
             pointerEvents: "none",
             transition: "all 0.25s ease",
           }}
@@ -121,8 +123,13 @@ export function GuidedTour({
           maxWidth: "92vw",
         }}
       >
-        <div style={{ fontSize: 12, color: "#6d1f2c", fontWeight: 700, letterSpacing: 0.4 }}>
-          STEP {index + 1} OF {steps.length}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span style={{ fontSize: 12, color: "#6d1f2c", fontWeight: 700, letterSpacing: 0.4 }}>
+            STEP {index + 1} OF {steps.length}
+          </span>
+          <span className="tour-progress" aria-hidden="true">
+            {steps.map((_, i) => <span key={i} className={i <= index ? "done" : ""} />)}
+          </span>
         </div>
         <h3 style={{ margin: "4px 0 6px", fontSize: 17 }}>{step.title}</h3>
         <p style={{ margin: 0, color: "#444", fontSize: 14, lineHeight: 1.55 }}>{step.body}</p>
@@ -156,7 +163,7 @@ export function GuidedTour({
               </button>
             )}
             <button
-              onClick={() => (isLast ? finish() : setIndex(index + 1))}
+              autoFocus onClick={() => (isLast ? finish() : setIndex(index + 1))}
               style={{ border: "none", background: "#6d1f2c", color: "#fff", borderRadius: 9, padding: "7px 16px", cursor: "pointer" }}
             >
               {isLast ? "Done" : "Next →"}

@@ -1,8 +1,14 @@
-import ELK from "elkjs/lib/elk.bundled.js";
 import type { Node, Edge as FlowEdge } from "@xyflow/react";
 import type { FamilyKnowledgeGraph } from "./graphTypes";
 
-const elk = new ELK();
+// ELK (~1.4 MB) loads lazily on first layout so the landing page paints fast.
+let elkPromise: Promise<{ layout: (g: never) => Promise<unknown> }> | null = null;
+async function getElk() {
+  if (!elkPromise) {
+    elkPromise = import("elkjs/lib/elk.bundled.js").then((m) => new m.default());
+  }
+  return elkPromise;
+}
 
 export const PERSON_WIDTH = 200;
 export const PERSON_HEIGHT = 64;
@@ -74,7 +80,8 @@ export async function buildLayout(data: FamilyKnowledgeGraph): Promise<BuiltGrap
     edges: elkEdges,
   };
 
-  const result = (await elk.layout(elkGraph as Parameters<typeof elk.layout>[0])) as {
+  const elk = await getElk();
+  const result = (await elk.layout(elkGraph as never)) as {
     children?: { id: string; x?: number; y?: number }[];
   };
 

@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from "react";
+import { Modal } from "./ui";
 import type { Gotra, NewPersonInput } from "./graphTypes";
 import { GotraCombobox } from "./GotraCombobox";
 
@@ -39,6 +40,7 @@ export function PersonFormModal({
   const [numberOfSons, setNumberOfSons] = useState("");
   const [numberOfDaughters, setNumberOfDaughters] = useState("");
 
+  const [triedSubmit, setTriedSubmit] = useState(false);
   const canSubmit = firstName.trim() && gotraName.trim();
 
   function handleFirstOrLastChange(nextFirst: string, nextLast: string) {
@@ -56,6 +58,7 @@ export function PersonFormModal({
   }
 
   function submit() {
+    setTriedSubmit(true);
     if (!canSubmit) return;
     onSubmit({
       name: name.trim() || firstName.trim(),
@@ -81,8 +84,7 @@ export function PersonFormModal({
   }
 
   return (
-    <div className="modal-backdrop" onClick={onCancel}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+    <Modal label={title} onClose={onCancel}>
         <h3 style={{ margin: 0 }}>{title}</h3>
 
         <details open>
@@ -96,7 +98,10 @@ export function PersonFormModal({
                 value={firstName}
                 onChange={(e) => handleFirstOrLastChange(e.target.value, lastName)}
                 style={fieldInput}
+                aria-invalid={triedSubmit && !firstName.trim()}
+                aria-describedby={triedSubmit && !firstName.trim() ? "err-first-name" : undefined}
               />
+              {triedSubmit && !firstName.trim() && <span className="field-error" id="err-first-name" role="alert">Please enter a first name.</span>}
             </label>
             <label style={fieldLabel}>
               Last Name
@@ -125,6 +130,7 @@ export function PersonFormModal({
                 onChange={setGotraName}
                 existingNames={Object.values(gotras).map((g) => g.name)}
               />
+              {triedSubmit && !gotraName.trim() && <span className="field-error" role="alert">Please choose a gothram — start typing to search, or type a new one.</span>}
             </label>
             <label style={fieldLabel}>
               Surname / clan <span style={{ fontWeight: 400, color: "#777" }}>(optional — surname is not gotra)</span>
@@ -207,11 +213,10 @@ export function PersonFormModal({
 
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8 }}>
           <button onClick={onCancel}>Cancel</button>
-          <button onClick={submit} disabled={!canSubmit}>
+          <button onClick={submit} aria-disabled={!canSubmit}>
             Add
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

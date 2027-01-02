@@ -34,6 +34,7 @@ See [`requirements/requirements_and_implementation_plan.md`](requirements/requir
 | Phase 10 — Handwritten ingestion, demo video & UI simplification | `phase-10-handwritten-ingestion` | See [docs/phase-10-handwritten-ingestion.md](docs/phase-10-handwritten-ingestion.md) |
 | Phase 11 — North-India coverage, gotra combobox, demo music | `phase-11-north-india-gotra` | See [docs/north-india-gotra-research.md](docs/north-india-gotra-research.md) |
 | Phase 12 — UI expert review & professional redesign | `phase-12-ui-redesign` | See [docs/ui-expert-review.md](docs/ui-expert-review.md); before/after in `demo/` |
+| Phase 13 — Launch readiness | `phase-13-launch-readiness` | Toasts, confirm-delete, focus-trapped modals, lazy ELK/export (initial JS −75%), SEO/OG/404/print; see [docs/launch-checklist.md](docs/launch-checklist.md) |
 | Dual branding (Paramparai / Vamsavali) | `phase-8-dual-branding` | See [docs/dual-branding.md](docs/dual-branding.md) |
 
 ## Features

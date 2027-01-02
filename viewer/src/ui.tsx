@@ -1,0 +1,82 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+
+/* Shared launch-polish primitives: toasts, focus-trapped modal, confirm. */
+
+export type ToastKind = "success" | "error" | "info";
+export interface Toast { id: number; kind: ToastKind; message: string }
+
+export function useToasts() {
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const push = useCallback((message: string, kind: ToastKind = "success") => {
+    const id = Date.now() + Math.random();
+    setToasts((t) => [...t.slice(-3), { id, kind, message }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4200);
+  }, []);
+  return { toasts, push };
+}
+
+export function ToastRegion({ toasts }: { toasts: Toast[] }) {
+  return (
+    <div className="toast-region" aria-live="polite" aria-atomic="false">
+      {toasts.map((t) => (
+        <div key={t.id} className={`toast toast-${t.kind}`} role={t.kind === "error" ? "alert" : "status"}>
+          <span aria-hidden="true">{t.kind === "error" ? "⚠" : t.kind === "info" ? "◆" : "✓"}</span> {t.message}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const FOCUSABLE = 'button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])';
+
+export function Modal({ label, onClose, children, wide }: { label: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const restoreRef = useRef<Element | null>(null);
+  useEffect(() => {
+    restoreRef.current = document.activeElement;
+    const box = boxRef.current;
+    const first = box?.querySelector<HTMLElement>("[autofocus],input,button");
+    (first ?? box)?.focus();
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") { e.stopPropagation(); onClose(); }
+      if (e.key === "Tab" && box) {
+        const items = [...box.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null);
+        if (!items.length) return;
+        const firstEl = items[0], lastEl = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl.focus(); }
+        else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl.focus(); }
+      }
+    }
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      (restoreRef.current as HTMLElement | null)?.focus?.();
+    };
+  }, [onClose]);
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div ref={boxRef} className={`modal-box${wide ? " modal-wide" : ""}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function ConfirmDialog({ title, body, confirmLabel, onConfirm, onCancel }: {
+  title: string; body: string; confirmLabel: string; onConfirm: () => void; onCancel: () => void;
+}) {
+  return (
+    <Modal label={title} onClose={onCancel}>
+      <h3>{title}</h3>
+      <p className="muted" style={{ margin: "8px 0 18px", lineHeight: 1.6 }}>{body}</p>
+      <div style={{ display: "flex", gap: 9, justifyContent: "flex-end" }}>
+        <button className="btn btn-secondary" onClick={onCancel}>Cancel</button>
+        <button className="btn btn-danger" autoFocus onClick={onConfirm}>{confirmLabel}</button>
+      </div>
+    </Modal>
+  );
+}
+
+export function Spinner({ label }: { label: string }) {
+  return <span className="spinner-wrap" role="status"><span className="spinner" aria-hidden="true" />{label}</span>;
+}

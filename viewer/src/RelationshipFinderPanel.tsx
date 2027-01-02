@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Modal } from "./ui";
 import type { FamilyKnowledgeGraph } from "./graphTypes";
 import { PersonPicker } from "./ConnectPeopleModal";
 import { findRelationship, type RelationshipResult } from "./relationshipFinder";
@@ -16,8 +17,7 @@ export function RelationshipFinderPanel({ data, onClose }: { data: FamilyKnowled
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+    <Modal label="How are they related?" onClose={onClose}>
         <h3 style={{ margin: 0 }}>How are they related?</h3>
         <p style={{ fontSize: 12, color: "#777", margin: 0 }}>
           Computed directly from the graph's spouse/parent-child links — no AI involved. Works well for common
@@ -44,7 +44,6 @@ export function RelationshipFinderPanel({ data, onClose }: { data: FamilyKnowled
             )}
           </div>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 }
