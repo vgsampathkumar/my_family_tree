@@ -180,29 +180,19 @@ export function ExportControls({
   // of equal-weight buttons. Save stays visible when a file is open —
   // it is the one export-adjacent action people need repeatedly.
   return (
-    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+    <div style={{ display: "contents" }}>
       {fileHandle && (
         <button
           onClick={saveToFile}
           disabled={busy !== null}
           aria-label="Save changes to your family graph file"
-          style={{
-            border: "1px solid #b9dcc7",
-            background: "#e6f4ec",
-            color: "#14532d",
-            borderRadius: 8,
-            padding: "6px 12px",
-            fontSize: 14,
-            fontWeight: 600,
-            cursor: "pointer",
-            whiteSpace: "nowrap",
-          }}
+          className="btn btn-gold"
         >
           {busy === "save" ? "Saving…" : saved ? "Saved ✓" : "Save"}
         </button>
       )}
       <OverflowMenu
-        label={busy !== null && busy !== "save" ? "Exporting…" : "⬇ Export"}
+        label={busy !== null && busy !== "save" ? "Exporting…" : "Export"}
         ariaLabel="Export and layout options"
         title="Download this tree as JSON, PNG, JPEG, or PDF"
         disabled={busy !== null}

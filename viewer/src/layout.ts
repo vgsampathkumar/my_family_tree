@@ -4,7 +4,7 @@ import type { FamilyKnowledgeGraph } from "./graphTypes";
 
 const elk = new ELK();
 
-export const PERSON_WIDTH = 190;
+export const PERSON_WIDTH = 200;
 export const PERSON_HEIGHT = 64;
 export const UNION_SIZE = 18;
 

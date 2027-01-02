@@ -12,6 +12,47 @@ interface Hop {
 // here falls back to a plain-English hop-by-hop description -- this is a
 // best-effort labeler, not a full kinship-term calculator (which would need
 // to account for culturally-specific maternal/paternal distinctions etc.).
+const ORDINALS = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+const REMOVED = ["", "once removed", "twice removed", "three times removed", "four times removed"];
+
+/**
+ * Plain-English kinship label for any up/down path (Phase 12 fix: cousin
+ * answers previously gave only the hop-by-hop path, no label).
+ * Shape: [spouse?] parent^up child^down [spouse?]. Cousins: degree =
+ * min(up,down)-1, removed = |up-down| — e.g. parent,parent,child,child is
+ * "first cousins"; parent,parent,child,child,child is "first cousins once
+ * removed". Returns undefined for shapes it cannot name honestly.
+ */
+export function kinshipLabel(relations: Relation[]): string | undefined {
+  let rels = [...relations];
+  let inLaw = false;
+  if (rels[0] === "spouse" && rels.length > 1) { inLaw = true; rels = rels.slice(1); }
+  if (rels[rels.length - 1] === "spouse" && rels.length > 1) { inLaw = true; rels = rels.slice(0, -1); }
+  let up = 0; while (rels[up] === "parent") up++;
+  let down = 0; while (rels[up + down] === "child") down++;
+  if (up + down !== rels.length) return undefined;
+  const suffix = inLaw ? "-in-law" : "";
+  const greats = (n: number) => "great-".repeat(Math.max(0, n));
+  let base: string | undefined;
+  if (up === 0 && down === 0) base = inLaw ? "Spouse" : "Same person";
+  else if (down === 0) base = up === 1 ? "Parent" : `${greats(up - 2)}grandparent`;
+  else if (up === 0) base = down === 1 ? "Child" : `${greats(down - 2)}grandchild`;
+  else if (up === 1 && down === 1) base = "Sibling";
+  else if (down === 1) base = up === 2 ? "Aunt/Uncle" : `${greats(up - 3)}great-aunt/uncle`;
+  else if (up === 1) base = down === 2 ? "Niece/Nephew" : `${greats(down - 3)}great-niece/nephew`;
+  else {
+    const degree = Math.min(up, down) - 1;
+    const removed = Math.abs(up - down);
+    const ord = ORDINALS[degree] ?? `${degree}th`;
+    const rem = REMOVED[removed] ?? `${removed} times removed`;
+    base = `${ord} cousins${rem ? ` ${rem}` : ""}`;
+    return inLaw ? `${base}${suffix}` : base;
+  }
+  if (!base) return undefined;
+  const titled = base.charAt(0).toUpperCase() + base.slice(1);
+  return inLaw && titled !== "Spouse" ? `${titled}${suffix}` : titled;
+}
+
 const SIMPLE_TERMS: Record<string, string> = {
   "": "Same person",
   spouse: "Spouse",
@@ -99,7 +140,7 @@ export function findRelationship(data: FamilyKnowledgeGraph, startId: string, en
   }
 
   const key = relations.join(",");
-  const simpleTerm = SIMPLE_TERMS[key];
+  const simpleTerm = SIMPLE_TERMS[key] ?? kinshipLabel(relations);
 
   const names = path.map((id) => data.people[id]?.name || id);
   const sentenceParts: string[] = [];

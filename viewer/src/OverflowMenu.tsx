@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 // Small accessible dropdown used for progressive disclosure in the toolbar
 // (Phase 10 step 3): secondary actions live under "More ▾" / "Export ▾"
@@ -49,12 +49,12 @@ export function OverflowMenu({
         title={title}
         disabled={disabled}
         onClick={() => setOpen((v) => !v)}
-        style={triggerStyle}
+        className="btn btn-secondary"
       >
         {label} <span aria-hidden="true">▾</span>
       </button>
       {open && (
-        <span role="menu" aria-label={ariaLabel} style={menuStyle}>
+        <span role="menu" aria-label={ariaLabel} className="menu">
           {children(() => setOpen(false))}
         </span>
       )}
@@ -74,52 +74,13 @@ export function MenuItem({
   children: ReactNode;
 }) {
   return (
-    <button type="button" role="menuitem" onClick={onClick} disabled={disabled} title={title} style={itemStyle}>
+    <button type="button" role="menuitem" onClick={onClick} disabled={disabled} title={title} className="menu-item">
       {children}
     </button>
   );
 }
 
 export function MenuDivider() {
-  return <span role="separator" style={{ display: "block", borderTop: "1px solid #eee", margin: "5px 0" }} />;
+  return <span role="separator" style={{ display: "block", borderTop: "1px solid var(--border)", margin: "5px 0" }} />;
 }
 
-const triggerStyle: CSSProperties = {
-  border: "1px solid #d5d5d5",
-  background: "#fff",
-  color: "#444",
-  borderRadius: 8,
-  padding: "6px 10px",
-  fontSize: 14,
-  cursor: "pointer",
-  whiteSpace: "nowrap",
-};
-
-const menuStyle: CSSProperties = {
-  position: "absolute",
-  top: "calc(100% + 6px)",
-  left: 0,
-  zIndex: 20,
-  minWidth: 220,
-  display: "flex",
-  flexDirection: "column",
-  background: "#fff",
-  border: "1px solid #e0e0e0",
-  borderRadius: 10,
-  boxShadow: "0 10px 28px rgba(0,0,0,0.16)",
-  padding: 6,
-};
-
-const itemStyle: CSSProperties = {
-  display: "block",
-  width: "100%",
-  textAlign: "left",
-  border: "none",
-  background: "none",
-  borderRadius: 6,
-  padding: "7px 9px",
-  fontSize: 14,
-  color: "#222",
-  cursor: "pointer",
-  whiteSpace: "nowrap",
-};

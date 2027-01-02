@@ -43,7 +43,21 @@ describe("findRelationship simple terms", () => {
 });
 
 describe("findRelationship fallback description", () => {
-  it("describes hop-by-hop when no simple term exists", () => {
+  it("labels cousins, removed cousins and great-grandparents (Phase 12)", () => {
+    const g = makeGraph({
+      people: Object.fromEntries(["gp","dad","aunt","kid","cousin","cousinKid","secondCousinParent","secondCousin"].map(id=>[id,person(id)])),
+      edges: [
+        {from:"dad",to:"gp",type:"child_of"},{from:"aunt",to:"gp",type:"child_of"},
+        {from:"kid",to:"dad",type:"child_of"},{from:"cousin",to:"aunt",type:"child_of"},
+        {from:"cousinKid",to:"cousin",type:"child_of"},
+      ],
+    });
+    expect(findRelationship(g,"kid","cousin").simpleTerm).toBe("first cousins");
+    expect(findRelationship(g,"kid","cousinKid").simpleTerm).toBe("first cousins once removed");
+    expect(findRelationship(g,"cousinKid","kid").simpleTerm).toBe("first cousins once removed");
+  });
+
+  it("describes hop-by-hop alongside the label", () => {
     // kid -> dad -> gp1 -> aunt -> ... no; use a 4-hop chain instead.
     const g = makeGraph({
       people: {
@@ -62,7 +76,7 @@ describe("findRelationship fallback description", () => {
     });
     const r = findRelationship(g, "a", "e");
     expect(r.found).toBe(true);
-    expect(r.simpleTerm).toBeUndefined();
+    expect(r.simpleTerm).toBe("Great-great-grandparent");
     expect(r.relations).toEqual(["parent", "parent", "parent", "parent"]);
     expect(r.description).toBe(
       "Asha is the child of Bala; Bala is the child of Chitra; Chitra is the child of Dev; Dev is the child of Esha",

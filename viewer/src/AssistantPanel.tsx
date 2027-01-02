@@ -114,59 +114,30 @@ export function AssistantPanel({
   }
 
   return (
-    <div
-      style={{
-        position: "absolute",
-        right: 10,
-        bottom: 10,
-        width: 360,
-        maxWidth: "92vw",
-        height: 480,
-        maxHeight: "80vh",
-        zIndex: 8,
-        display: "flex",
-        flexDirection: "column",
-        background: "#fff",
-        border: "1px solid #ddd",
-        borderRadius: 12,
-        boxShadow: "0 8px 30px rgba(0,0,0,0.18)",
-        overflow: "hidden",
-      }}
-      role="dialog"
-      aria-label="Family tree assistant"
-    >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", borderBottom: "1px solid #eee" }}>
-        <strong>Ask about your family</strong>
-        <button onClick={onClose} aria-label="Close assistant" style={{ border: "none", background: "none", fontSize: 16, cursor: "pointer" }}>
-          ×
-        </button>
+    <aside className="inspector" role="dialog" aria-label="Family tree assistant">
+      <div className="panel-head">
+        <div>
+          <h3>Ask about your family</h3>
+          <p className="sub">Type or speak — relationships, additions, connections.</p>
+        </div>
+        <button className="icon-btn" onClick={onClose} aria-label="Close assistant">×</button>
       </div>
-      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+      <div ref={scrollRef} className="chat-log">
         {messages.map((msg, i) => (
           <div
             key={i}
-            style={{
-              alignSelf: msg.from === "user" ? "flex-end" : "flex-start",
-              background: msg.from === "user" ? "#1f6f4a" : "#f1f3f2",
-              color: msg.from === "user" ? "#fff" : "#222",
-              borderRadius: 12,
-              padding: "8px 11px",
-              maxWidth: "88%",
-              whiteSpace: "pre-wrap",
-              fontSize: 14,
-              lineHeight: 1.45,
-            }}
+            className={`chat-msg ${msg.from}`}
           >
             {msg.text}
           </div>
         ))}
       </div>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", padding: "0 12px 8px" }}>
+      <div className="chat-suggestions">
         {SUGGESTIONS.map((s) => (
           <button
             key={s}
             onClick={() => (s.includes("…") ? setDraft(s.replace("…", "")) : submit(s))}
-            style={{ fontSize: 12, borderRadius: 999, border: "1px solid #ccc", background: "#fafafa", padding: "3px 9px", cursor: "pointer" }}
+            className="chip"
           >
             {s}
           </button>
@@ -177,14 +148,14 @@ export function AssistantPanel({
           e.preventDefault();
           submit(draft);
         }}
-        style={{ display: "flex", gap: 6, padding: 10, borderTop: "1px solid #eee" }}
+        className="chat-form"
       >
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder="e.g. How is Ananya related to Meena?"
           aria-label="Type a command or question"
-          style={{ flex: 1, padding: "8px 10px", borderRadius: 8, border: "1px solid #ccc", fontSize: 14 }}
+          
         />
         {voiceSupported ? (
           <button
@@ -201,23 +172,23 @@ export function AssistantPanel({
               cursor: "pointer",
             }}
           >
-            {listening ? "■" : "🎙"}
+            {listening ? "■" : "◉"}
           </button>
         ) : (
           <span title="Voice input isn't supported in this browser — typing works everywhere" style={{ alignSelf: "center", fontSize: 12, color: "#888" }}>
             no mic
           </span>
         )}
-        <button type="submit" style={{ borderRadius: 8, border: "none", background: "#1f6f4a", color: "#fff", padding: "0 14px", cursor: "pointer" }}>
+        <button type="submit" className="btn btn-primary">
           Send
         </button>
       </form>
-    </div>
+    </aside>
   );
 }
 
 const SEVERITY_STYLE: Record<Insight["severity"], { label: string; color: string; bg: string }> = {
-  discovery: { label: "✨ Discovery", color: "#1f6f4a", bg: "#e6f4ec" },
+  discovery: { label: "◆ Discovery", color: "var(--gold-700)", bg: "var(--gold-100)" },
   action: { label: "Needs action", color: "#8c2b12", bg: "#fdeee8" },
   review: { label: "Review", color: "#7a5b00", bg: "#fff6da" },
   info: { label: "Info", color: "#33546d", bg: "#eaf2f8" },
@@ -235,66 +206,47 @@ export function InsightsPanel({
   onClose: () => void;
 }) {
   return (
-    <div
-      style={{
-        position: "absolute",
-        right: 10,
-        top: 10,
-        width: 380,
-        maxWidth: "92vw",
-        maxHeight: "82vh",
-        zIndex: 8,
-        display: "flex",
-        flexDirection: "column",
-        background: "#fff",
-        border: "1px solid #ddd",
-        borderRadius: 12,
-        boxShadow: "0 8px 30px rgba(0,0,0,0.18)",
-        overflow: "hidden",
-      }}
-      role="dialog"
-      aria-label="Tree insights"
-    >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", borderBottom: "1px solid #eee" }}>
-        <strong>Insights</strong>
-        <button onClick={onClose} aria-label="Close insights" style={{ border: "none", background: "none", fontSize: 16, cursor: "pointer" }}>
-          ×
-        </button>
+    <aside className="inspector" role="dialog" aria-label="Tree insights">
+      <div className="panel-head">
+        <div>
+          <h3>Insights</h3>
+          <p className="sub">{summarizeInsights(insights)}</p>
+        </div>
+        <button className="icon-btn" onClick={onClose} aria-label="Close insights">×</button>
       </div>
-      <p style={{ margin: 0, padding: "8px 14px", fontSize: 13, color: "#555" }}>{summarizeInsights(insights)}</p>
-      <div style={{ overflowY: "auto", padding: "0 12px 12px", display: "flex", flexDirection: "column", gap: 8 }}>
+      <div className="inspector-scroll" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {insights.length === 0 && (
-          <p style={{ fontSize: 14, color: "#1f6f4a" }}>✓ Nothing to flag yet. As the tree grows, discoveries and gentle checks will appear here.</p>
+          <div className="empty-state"><div className="glyph" aria-hidden="true">❦</div><p>Nothing to flag yet. As the tree grows, discoveries and gentle checks will appear here.</p></div>
         )}
         {insights.map((insight) => {
           const sev = SEVERITY_STYLE[insight.severity];
           return (
-            <div key={insight.id} style={{ border: "1px solid #eee", borderRadius: 10, padding: "9px 11px" }}>
+            <article key={insight.id} className="insight-card">
               <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: sev.color, background: sev.bg, borderRadius: 999, padding: "2px 8px" }}>
+                <span className="badge" style={{ color: sev.color, background: sev.bg }}>
                   {sev.label}
                 </span>
                 <button
                   onClick={() => onDismiss(insight.id)}
                   aria-label={`Dismiss: ${insight.title}`}
                   title="Dismiss"
-                  style={{ border: "none", background: "none", cursor: "pointer", color: "#999" }}
+                  className="icon-btn" style={{ width: 28, height: 28, minHeight: 28 }}
                 >
                   ×
                 </button>
               </div>
               <button
                 onClick={() => insight.personIds[0] && onSelectPerson(insight.personIds[0])}
-                style={{ display: "block", textAlign: "left", border: "none", background: "none", padding: "6px 0 2px", fontSize: 14, fontWeight: 600, cursor: "pointer", color: "#1a1a1a" }}
+                style={{ display: "block", textAlign: "left", border: "none", background: "none", padding: "2px 0", fontSize: 15, fontWeight: 650, cursor: "pointer", color: "var(--ink)", minHeight: 0 }}
               >
                 {insight.title}
               </button>
-              <p style={{ margin: "2px 0", fontSize: 13, color: "#555", lineHeight: 1.45 }}>{insight.detail}</p>
-              <p style={{ margin: "4px 0 0", fontSize: 13, color: "#1f6f4a", lineHeight: 1.45 }}>{insight.suggestion}</p>
-            </div>
+              <p className="small muted">{insight.detail}</p>
+              <p className="small" style={{ marginTop: 5, color: "var(--maroon-700)", fontWeight: 550 }}>{insight.suggestion}</p>
+            </article>
           );
         })}
       </div>
-    </div>
+    </aside>
   );
 }

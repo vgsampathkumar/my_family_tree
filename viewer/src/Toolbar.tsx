@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import type { LayoutMode } from "./graphTypes";
 import { MenuDivider, MenuItem, OverflowMenu } from "./OverflowMenu";
 
@@ -9,35 +8,6 @@ import { MenuDivider, MenuItem, OverflowMenu } from "./OverflowMenu";
 // equal-weight buttons that wrapped into a second row. Alignment controls
 // stay contextual: they only appear when 2+ nodes are selected.
 
-const primaryStyle: CSSProperties = {
-  border: "none",
-  background: "#1f6f4a",
-  color: "#fff",
-  borderRadius: 8,
-  padding: "7px 14px",
-  fontSize: 14,
-  fontWeight: 600,
-  cursor: "pointer",
-  whiteSpace: "nowrap",
-};
-
-const secondaryPrimaryStyle: CSSProperties = {
-  ...primaryStyle,
-  background: "#e6f4ec",
-  color: "#14532d",
-  border: "1px solid #b9dcc7",
-};
-
-const quietStyle: CSSProperties = {
-  border: "1px solid #d5d5d5",
-  background: "#fff",
-  color: "#444",
-  borderRadius: 8,
-  padding: "6px 10px",
-  fontSize: 14,
-  cursor: "pointer",
-  whiteSpace: "nowrap",
-};
 
 export function Toolbar({
   layoutMode,
@@ -80,37 +50,37 @@ export function Toolbar({
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }} role="toolbar" aria-label="Family tree actions">
+    <div style={{ display: "contents" }}>
+      <div style={{ display: "contents" }} role="toolbar" aria-label="Family tree actions">
         <button
           data-tour="ask"
           onClick={onOpenAssistant}
           title="Type or speak: add people, connect relatives, ask how two people are related"
           aria-label="Ask the assistant"
-          style={primaryStyle}
+          className="btn btn-primary"
         >
-          💬 Ask
+          <span aria-hidden="true">✦</span><span className="btn-label">Ask</span>
         </button>
         <button
           data-tour="insights"
           onClick={onOpenInsights}
           title="Things in this tree that need attention"
           aria-label={insightCount > 0 ? `Insights, ${insightCount} to review` : "Insights"}
-          style={secondaryPrimaryStyle}
+          className="btn btn-indigo"
         >
-          ✨ Insights{insightCount > 0 ? ` (${insightCount})` : ""}
+          <span aria-hidden="true">◆</span><span className="btn-label">Insights</span>{insightCount > 0 ? <span className="count">{insightCount}</span> : null}
         </button>
-        <button data-tour="add-person" onClick={onAddPerson} aria-label="Add a person" style={quietStyle}>
-          + Add Person
+        <button data-tour="add-person" onClick={onAddPerson} aria-label="Add a person" className="btn btn-secondary">
+          <span aria-hidden="true">+</span><span className="btn-label">Add person</span>
         </button>
         <button
           onClick={onUndo}
           disabled={!canUndo}
           title="Undo the last change"
           aria-label="Undo the last change"
-          style={{ ...quietStyle, opacity: canUndo ? 1 : 0.45, cursor: canUndo ? "pointer" : "default" }}
+className="btn btn-quiet btn-sm"
         >
-          ↩ Undo
+          <span aria-hidden="true">↩</span><span className="btn-label">Undo</span>
         </button>
         <OverflowMenu label="More" ariaLabel="More actions" title="Connect people, layout, style, help">
           {(close) => (
@@ -169,10 +139,10 @@ export function Toolbar({
         </OverflowMenu>
       </div>
       {selectedCount >= 2 && (
-        <div style={{ display: "flex", gap: 4, alignItems: "center" }} role="toolbar" aria-label="Align selected people">
+        <div style={{ position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: 18, zIndex: 40, display: "flex", gap: 4, alignItems: "center", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 999, padding: "5px 10px", boxShadow: "var(--shadow)" }} role="toolbar" aria-label="Align selected people">
           <span style={{ fontSize: 12, color: "#555" }}>{selectedCount} selected:</span>
           {alignButtons.map(({ align, glyph, label }) => (
-            <button key={align} onClick={() => onAlign(align)} title={label} aria-label={label} style={{ ...quietStyle, padding: "3px 8px" }}>
+            <button key={align} onClick={() => onAlign(align)} title={label} aria-label={label} className="btn btn-quiet btn-sm">
               {glyph}
             </button>
           ))}
