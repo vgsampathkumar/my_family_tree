@@ -178,3 +178,9 @@ styles, emoji iconography, centred 1126px scaffold column.
   (Claude Code prompt 01, Sampath's `C:\sampath\family_tree`), verify
   404/OG on live URL post-deploy, SR list view (future), README screenshot
   refresh optional.
+- Polish fixes (2027-01-01): assistant kinship labels singular
+  ("first cousin", incl. removed/in-law variants; pluralization audit
+  test), top-bar family title tooltip shows full truncated title,
+  canvas fit padding reserves inspector width when a right panel is
+  open (bottom-sheet height on mobile) via `canvasFit.ts` — also fixes
+  xyflow padding 0.18 silently meaning 0px. 168 tests.

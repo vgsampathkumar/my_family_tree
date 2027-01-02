@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findRelationship } from "./relationshipFinder";
+import { findRelationship, kinshipLabel } from "./relationshipFinder";
 import { makeFamily, makeGraph, person } from "./__tests__/fixtures";
 
 const family = makeFamily();
@@ -52,9 +52,27 @@ describe("findRelationship fallback description", () => {
         {from:"cousinKid",to:"cousin",type:"child_of"},
       ],
     });
-    expect(findRelationship(g,"kid","cousin").simpleTerm).toBe("first cousins");
-    expect(findRelationship(g,"kid","cousinKid").simpleTerm).toBe("first cousins once removed");
-    expect(findRelationship(g,"cousinKid","kid").simpleTerm).toBe("first cousins once removed");
+    expect(findRelationship(g,"kid","cousin").simpleTerm).toBe("First cousin");
+    expect(findRelationship(g,"kid","cousinKid").simpleTerm).toBe("First cousin once removed");
+    expect(findRelationship(g,"cousinKid","kid").simpleTerm).toBe("First cousin once removed");
+  });
+
+  it("keeps every kinship label singular (one person relative to another)", () => {
+    // "Deepak is Karthikeyan's first cousin" — never "first cousins".
+    expect(kinshipLabel(["parent", "parent", "child", "child"])).toBe("First cousin");
+    expect(kinshipLabel(["parent", "parent", "parent", "child", "child", "child"])).toBe("Second cousin");
+    expect(kinshipLabel(["parent", "parent", "child", "child", "child", "child"])).toBe("First cousin twice removed");
+    expect(kinshipLabel(["spouse", "parent", "parent", "child", "child"])).toBe("First cousin-in-law");
+    expect(kinshipLabel(["parent", "parent", "child", "child", "child", "spouse"])).toBe("First cousin-in-law once removed");
+    for (let up = 0; up <= 5; up++) {
+      for (let down = 0; down <= 5; down++) {
+        const label = kinshipLabel([
+          ...Array.from({ length: up }, () => "parent" as const),
+          ...Array.from({ length: down }, () => "child" as const),
+        ]);
+        if (label) expect(label).not.toMatch(/cousins|parents|children|siblings|grandparents|grandchildren/);
+      }
+    }
   });
 
   it("describes hop-by-hop alongside the label", () => {

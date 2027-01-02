@@ -377,6 +377,10 @@ export default function App() {
     },
   ];
 
+  // Any inspector overlay (Ask / Insights / details) floats over the
+  // canvas right edge; canvas fit reserves its width (canvasFit.ts).
+  const rightPanelOpen = overlay !== null || (!!panelSelection && detailsVisible(true, overlay));
+
   const peopleCount = Object.keys(data.people).length;
   return (
     <div className="app-shell">
@@ -387,7 +391,7 @@ export default function App() {
           <>
             <span className="topbar-divider" aria-hidden="true" />
             <div className="tree-title">
-              <div className="tree-title-name">{data.title ?? "Family Tree"}</div>
+              <div className="tree-title-name" title={data.title ?? "Family Tree"}>{data.title ?? "Family Tree"}</div>
               <div className="tree-title-meta">
                 {peopleCount} {peopleCount === 1 ? "person" : "people"} · {Object.keys(data.gotras).length} gothrams
                 {search.trim() ? ` · ${matchingIds?.size ?? 0} match${(matchingIds?.size ?? 0) === 1 ? "" : "es"}` : ""}
@@ -558,6 +562,7 @@ export default function App() {
             edges={graph?.edges ?? []}
             graph={graph}
             graphKey={`${data.title ?? ""}:${Object.keys(data.people).length}`}
+            rightPanelOpen={rightPanelOpen}
             backgroundColor={data.styleSettings?.backgroundColor}
             edgeArrow={data.styleSettings?.edgeArrow}
             edgeColor={data.styleSettings?.edgeColor}

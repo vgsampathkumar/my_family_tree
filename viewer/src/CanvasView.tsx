@@ -15,6 +15,7 @@ import "@xyflow/react/dist/style.css";
 import type { BuiltGraph } from "./layout";
 import { PERSON_HEIGHT } from "./layout";
 import { PersonNode } from "./nodes/PersonNode";
+import { currentFitPadding } from "./canvasFit";
 import { UnionNode } from "./nodes/UnionNode";
 
 // Lazy-loaded canvas (Iteration 3): React Flow + node components live in
@@ -29,7 +30,7 @@ const nodeTypes = { person: PersonNode, union: UnionNode };
  * instead of shrinking the whole tree to fit (tiny, unreadable text).
  * Runs once per loaded graph; the user can zoom/fit freely afterwards.
  */
-function InitialFit({ graph, graphKey }: { graph: BuiltGraph | null; graphKey: string }) {
+function InitialFit({ graph, graphKey, rightPanelOpen }: { graph: BuiltGraph | null; graphKey: string; rightPanelOpen: boolean }) {
   const { fitView } = useReactFlow();
   const doneFor = useRef<string | null>(null);
   useEffect(() => {
@@ -38,10 +39,10 @@ function InitialFit({ graph, graphKey }: { graph: BuiltGraph | null; graphKey: s
     const minY = Math.min(...graph.nodes.map((n) => n.position.y));
     const topNodes = graph.nodes.filter((n) => n.position.y <= minY + PERSON_HEIGHT * 3.2);
     const t = setTimeout(() => {
-      fitView({ nodes: topNodes, padding: 0.18, maxZoom: 0.85, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 350 });
+      fitView({ nodes: topNodes, padding: currentFitPadding(rightPanelOpen), maxZoom: 0.85, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 350 });
     }, 30);
     return () => clearTimeout(t);
-  }, [graph, graphKey, fitView]);
+  }, [graph, graphKey, fitView, rightPanelOpen]);
   return null;
 }
 
@@ -50,6 +51,8 @@ export interface CanvasViewProps {
   edges: FlowEdge[];
   graph: BuiltGraph | null;
   graphKey: string;
+  /** Inspector/Ask/Insights overlay open — fit reserves its width. */
+  rightPanelOpen?: boolean;
   backgroundColor?: string;
   edgeArrow?: "none" | "arrow" | "arrowclosed";
   edgeColor?: string;
@@ -85,7 +88,7 @@ export default function CanvasView(props: CanvasViewProps) {
         nodeTypes={nodeTypes}
         fitView
         onlyRenderVisibleElements
-        fitViewOptions={{ padding: 0.18, maxZoom: 0.85 }}
+        fitViewOptions={{ padding: currentFitPadding(props.rightPanelOpen ?? false), maxZoom: 0.85 }}
         minZoom={0.05}
         style={{ backgroundColor: props.backgroundColor }}
         onNodesChange={props.onNodesChange}
@@ -93,7 +96,7 @@ export default function CanvasView(props: CanvasViewProps) {
         onNodeClick={(_, node) => props.onNodeClick(node)}
         onEdgeClick={(_, edge) => props.onEdgeClick(edge)}
       >
-        <InitialFit graph={props.graph} graphKey={props.graphKey} />
+        <InitialFit graph={props.graph} graphKey={props.graphKey} rightPanelOpen={props.rightPanelOpen ?? false} />
         <Background gap={26} size={1.4} color="#ddd0ba" />
         <Controls position="bottom-left" showInteractive={false} />
         <MiniMap position="bottom-right" style={{ width: 132, height: 84 }} pannable zoomable nodeColor="#c9a86a" maskColor="rgba(250,247,241,.72)" />

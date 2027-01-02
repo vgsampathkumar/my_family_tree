@@ -20,8 +20,10 @@ const REMOVED = ["", "once removed", "twice removed", "three times removed", "fo
  * answers previously gave only the hop-by-hop path, no label).
  * Shape: [spouse?] parent^up child^down [spouse?]. Cousins: degree =
  * min(up,down)-1, removed = |up-down| — e.g. parent,parent,child,child is
- * "first cousins"; parent,parent,child,child,child is "first cousins once
- * removed". Returns undefined for shapes it cannot name honestly.
+ * "First cousin"; parent,parent,child,child,child is "First cousin once
+ * removed". Labels are singular: they name one person relative to another
+ * ("Deepak is Karthikeyan's first cousin", never "first cousins").
+ * Returns undefined for shapes it cannot name honestly.
  */
 export function kinshipLabel(relations: Relation[]): string | undefined {
   let rels = [...relations];
@@ -45,8 +47,8 @@ export function kinshipLabel(relations: Relation[]): string | undefined {
     const removed = Math.abs(up - down);
     const ord = ORDINALS[degree] ?? `${degree}th`;
     const rem = REMOVED[removed] ?? `${removed} times removed`;
-    base = `${ord} cousins${rem ? ` ${rem}` : ""}`;
-    return inLaw ? `${base}${suffix}` : base;
+    base = `${ord} cousin${inLaw ? suffix : ""}${rem ? ` ${rem}` : ""}`;
+    return base.charAt(0).toUpperCase() + base.slice(1);
   }
   if (!base) return undefined;
   const titled = base.charAt(0).toUpperCase() + base.slice(1);
