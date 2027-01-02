@@ -8,7 +8,7 @@
   --indigo-800:#262254; --indigo-700:#322c6e; --indigo-600:#3f3890; --indigo-100:#e6e4f5; --indigo-50:#f2f1fa;
   --gold-700:#8a6414; --gold-600:#a97b1c; --gold-500:#c19a2e; --gold-100:#f3e8c8; --gold-50:#faf4e0;
   --paper:#faf7f1; --surface:#fffdf9; --surface-2:#f4eee4; --surface-3:#ede4d5;
-  --ink:#26201c; --ink-2:#4c423a; --muted:#6f6257; --faint:#8d7f71;
+  --ink:#26201c; --ink-2:#4c423a; --muted:#6f6257; --faint:#6f6257;
   --border:#e4dacb; --border-strong:#d2c3ac;
   --success:#1e6b4a; --success-bg:#e6f2ea; --danger:#a52a21; --danger-bg:#fbeae8;
   --warn:#8a5a00; --warn-bg:#fbf0d3;
@@ -29,7 +29,7 @@ body{margin:0;font-family:var(--font-sans);font-size:var(--text-base);line-heigh
 h1,h2,h3{font-family:var(--font-display);color:var(--maroon-900);line-height:1.18;margin:0;font-weight:600}
 p{margin:0}
 button{font-family:inherit}
-:focus-visible{outline:2px solid var(--gold-500);outline-offset:2px;border-radius:4px}
+ :focus-visible{outline:2px solid var(--maroon-700);outline-offset:2px;border-radius:4px}
 ::selection{background:var(--gold-100)}
 
 /* ---- global element safety net: professionalises every component ---- */

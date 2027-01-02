@@ -93,6 +93,7 @@ export default function App() {
   const { toasts, push: toast } = useToasts();
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const dataRef = useRef<FamilyKnowledgeGraph | null>(null);
+  const layoutSeqRef = useRef(0);
   useEffect(() => {
     dataRef.current = data;
   }, [data]);
@@ -123,6 +124,13 @@ export default function App() {
   }, [toast]);
 
   useEffect(() => {
+    if (undoStack.length === 0) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [undoStack.length]);
+
+  useEffect(() => {
     if (!data) {
       setGraph(null);
       return;
@@ -138,11 +146,20 @@ export default function App() {
     });
     if (!lastActionTypeRef.current || STRUCTURAL_ACTION_TYPES.has(lastActionTypeRef.current)) {
       setRelayouting(true);
-      buildLayout(data).then((built) => {
-        setGraph(built);
-        setRelayouting(false);
-        setLoading(false);
-      });
+      const seq = ++layoutSeqRef.current;
+      buildLayout(data)
+        .then((built) => {
+          if (layoutSeqRef.current !== seq) return;
+          setGraph(built);
+          setRelayouting(false);
+          setLoading(false);
+        })
+        .catch(() => {
+          if (layoutSeqRef.current !== seq) return;
+          setRelayouting(false);
+          setLoading(false);
+          toast("Layout failed for this file — the tree data may be malformed. Your file was not changed.", "error");
+        });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
@@ -228,7 +245,7 @@ export default function App() {
       const dim = !gotraOk || !searchOk;
       return {
         ...n,
-        style: { ...n.style, opacity: dim ? 0.15 : 1 },
+        style: { ...n.style, opacity: dim ? 0.35 : 1 },
         data: { ...n.data, styleSettings },
       };
     });

@@ -37,7 +37,8 @@ export function FileLoader({
     } catch {
       throw new Error("That file isn't valid JSON. Choose the family-knowledge-graph .json file you exported or saved from Paramparai / Vamsavali — not a photo, PDF, or spreadsheet.");
     }
-    if (!data || typeof data !== "object" || !data.people || !data.unions || !data.gotras) {
+    const isRecord = (v: unknown) => !!v && typeof v === "object" && !Array.isArray(v);
+    if (!isRecord(data) || !isRecord(data.people) || !isRecord(data.unions) || !isRecord(data.gotras) || !Array.isArray(data.edges)) {
       throw new Error("This JSON doesn't look like a family tree file (it is missing people, unions, or gothrams). If you exported it from here, re-export and try again; your original file has not been changed.");
     }
     onLoad(data, handle);
@@ -99,6 +100,7 @@ export function FileLoader({
                     aria-label="Open family graph JSON"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
+                      e.target.value = "";
                       if (file) handleFile(file);
                     }}
                   />

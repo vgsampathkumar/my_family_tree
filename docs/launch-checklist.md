@@ -69,3 +69,4 @@ Status key: ✅ pass · ⚠️ partial/remaining · ❌ fail
 3. apple-touch-icon; verify 404 + OG preview on live URL after deploy.
 4. Exit animations; screen-reader list view.
 5. Real-data laptop verification; README screenshots refresh with Phase 12/13 UI.
+6. Accessibility audit P0/P1 remainder: keyboard person pickers + search results list, combobox/menu ARIA patterns, panel Escape/focus, tour trap/replay, chat live region, dirty-state chip + discard confirms, graph-link validation (duplicate/cycle), picker/search zero-states. (Fixed post-audit: schema validation, layout catch+sequence, modal mount-once trap, Cancel focus, beforeunload, contrast tokens, dim opacity.)
