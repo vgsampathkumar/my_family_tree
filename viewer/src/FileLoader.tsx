@@ -31,9 +31,14 @@ export function FileLoader({
   const supportsFileSystemAccess = typeof window !== "undefined" && !!window.showOpenFilePicker;
 
   function parseAndLoad(text: string, handle: FileSystemFileHandleLike | null) {
-    const data = JSON.parse(text) as FamilyKnowledgeGraph;
-    if (!data.people || !data.unions || !data.gotras) {
-      throw new Error("This doesn't look like a family-knowledge-graph file (missing people/unions/gotras).");
+    let data: FamilyKnowledgeGraph;
+    try {
+      data = JSON.parse(text) as FamilyKnowledgeGraph;
+    } catch {
+      throw new Error("That file isn't valid JSON. Choose the family-knowledge-graph .json file you exported or saved from Paramparai / Vamsavali — not a photo, PDF, or spreadsheet.");
+    }
+    if (!data || typeof data !== "object" || !data.people || !data.unions || !data.gotras) {
+      throw new Error("This JSON doesn't look like a family tree file (it is missing people, unions, or gothrams). If you exported it from here, re-export and try again; your original file has not been changed.");
     }
     onLoad(data, handle);
   }
@@ -113,7 +118,18 @@ export function FileLoader({
               <span className="dot" aria-hidden="true">◆</span>
               Nothing is uploaded anywhere — your file and photos stay in your browser.
             </p>
-            {error && <p className="error-banner" role="alert">{error}</p>}
+            {error && (
+              <p className="error-banner" role="alert">
+                {error}{" "}
+                <button className="btn btn-quiet btn-sm" onClick={() => setError(null)}>Dismiss</button>
+              </p>
+            )}
+            {!supportsFileSystemAccess && (
+              <p className="trust-line">
+                <span className="dot" aria-hidden="true">◆</span>
+                Your browser can open and export files, but saving straight back to the same file needs Chrome or Edge. Everything else works here.
+              </p>
+            )}
           </div>
 
           <div className="hero-visual" aria-hidden="true">

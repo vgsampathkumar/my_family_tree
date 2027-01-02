@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Modal } from "./ui";
 import type { FamilyKnowledgeGraph } from "./graphTypes";
 import { searchPeople } from "./peopleSearch";
 
@@ -29,8 +30,7 @@ export function LinkPersonModal({
   }, [data.people, query, excludePersonId]);
 
   return (
-    <div className="modal-backdrop" onClick={onCancel}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+    <Modal label="Link an existing person" onClose={onCancel}>
         <h3 style={{ margin: 0 }}>Link to existing person</h3>
         <input
           autoFocus
@@ -85,7 +85,6 @@ export function LinkPersonModal({
             Link
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

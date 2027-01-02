@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { getNodesBounds, getViewportForBounds, useReactFlow, type Node } from "@xyflow/react";
-import { toPng } from "html-to-image";
-import jsPDF from "jspdf";
 import type { FamilyKnowledgeGraph, Gotra } from "./graphTypes";
 import type { FileSystemFileHandleLike } from "./FileLoader";
 import { MenuDivider, MenuItem, OverflowMenu } from "./OverflowMenu";
@@ -23,6 +21,7 @@ async function renderComposedCanvas(
   const bounds = getNodesBounds(nodes);
   const viewport = getViewportForBounds(bounds, IMAGE_WIDTH, IMAGE_HEIGHT, 0.1, 2, PADDING);
 
+  const { toPng } = await import("html-to-image");
   const graphDataUrl = await toPng(viewportEl, {
     backgroundColor: "#ffffff",
     width: IMAGE_WIDTH,
@@ -81,12 +80,14 @@ export function ExportControls({
   data,
   fileHandle,
   onResetLayout,
+  onToast,
 }: {
   title: string;
   gotras: Record<string, Gotra>;
   data: FamilyKnowledgeGraph;
   fileHandle: FileSystemFileHandleLike | null;
   onResetLayout: () => void;
+  onToast?: (message: string, kind?: "success" | "error" | "info") => void;
 }) {
   const { getNodes } = useReactFlow();
   const [busy, setBusy] = useState<"png" | "pdf" | "jpeg" | "save" | "json" | null>(null);
@@ -102,9 +103,11 @@ export function ExportControls({
       await writable.write(JSON.stringify(data, null, 2));
       await writable.close();
       setSaved(true);
+      onToast?.("Saved to your family file");
       setTimeout(() => setSaved(false), 2000);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Save failed");
+      onToast?.("Save failed — your file was not changed", "error");
     } finally {
       setBusy(null);
     }
@@ -120,6 +123,7 @@ export function ExportControls({
       link.href = URL.createObjectURL(blob);
       link.click();
       URL.revokeObjectURL(link.href);
+      onToast?.("JSON exported — keep it safe, it is your tree");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Export failed");
     } finally {
@@ -136,6 +140,7 @@ export function ExportControls({
       link.download = `${title.replace(/[^a-z0-9]+/gi, "_")}.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
+      onToast?.("PNG poster downloaded");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Export failed");
     } finally {
@@ -152,6 +157,7 @@ export function ExportControls({
       link.download = `${title.replace(/[^a-z0-9]+/gi, "_")}.jpg`;
       link.href = canvas.toDataURL("image/jpeg", 0.92);
       link.click();
+      onToast?.("JPEG downloaded");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Export failed");
     } finally {
@@ -165,9 +171,11 @@ export function ExportControls({
     try {
       const canvas = await renderComposedCanvas(title, gotras, getNodes());
       const orientation = canvas.width >= canvas.height ? "landscape" : "portrait";
+      const { default: jsPDF } = await import("jspdf");
       const pdf = new jsPDF({ orientation, unit: "px", format: [canvas.width, canvas.height] });
       pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, canvas.width, canvas.height);
       pdf.save(`${title.replace(/[^a-z0-9]+/gi, "_")}.pdf`);
+      onToast?.("PDF downloaded");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Export failed");
     } finally {

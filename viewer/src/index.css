@@ -219,3 +219,48 @@ details>summary{cursor:pointer}
   .topbar-actions .btn .btn-label{display:none}
   .topbar-actions .btn{padding:7px 10px}
 }
+
+/* ---- Phase 13 launch polish ---- */
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:hover:not(:disabled){background:#8c211a;border-color:transparent}
+.btn:active:not(:disabled),.chip:active{transform:translateY(1px)}
+.modal-box{animation:modal-in .18s ease-out}.modal-wide{width:min(680px,100%)}
+@keyframes modal-in{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+.inspector{animation:inspector-in .2s ease-out}
+@keyframes inspector-in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@media (max-width:860px){@keyframes inspector-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}}
+.menu{animation:menu-in .14s ease-out;transform-origin:top right}
+@keyframes menu-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.chat-msg{animation:msg-in .18s ease-out}@keyframes msg-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.person-card{transition:box-shadow .15s,border-color .15s}.person-card:hover{box-shadow:var(--shadow)}
+.toast-region{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:max-content;max-width:92vw}
+.toast{background:var(--maroon-900);color:#fdf6e9;padding:10px 17px;border-radius:var(--radius-pill);box-shadow:var(--shadow-lg);font-size:var(--text-base);font-weight:550;animation:toast-in .22s ease-out;text-align:center}
+.toast-error{background:var(--danger);color:#fff}.toast-info{background:var(--indigo-800)}
+@keyframes toast-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.spinner-wrap{display:inline-flex;gap:9px;align-items:center;color:var(--muted)}
+.spinner{width:17px;height:17px;border-radius:50%;border:2.5px solid var(--gold-100);border-top-color:var(--maroon-700);animation:spin .75s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.field-error{color:var(--danger);font-size:var(--text-sm);font-weight:550;margin-top:4px}
+input[aria-invalid="true"]{border-color:var(--danger)!important;outline-color:var(--danger-bg)!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip-link{position:fixed;top:-60px;left:14px;z-index:200;background:var(--maroon-900);color:#fff;padding:9px 15px;border-radius:var(--radius);transition:top .15s}
+.skip-link:focus{top:12px;color:#fff}
+.tour-progress{display:flex;gap:5px}.tour-progress span{width:22px;height:4px;border-radius:2px;background:var(--border-strong)}
+.tour-progress span.done{background:var(--gold-500)}
+@media print{
+  .topbar,.sidebar,.inspector,.toast-region,.react-flow__controls,.react-flow__minimap,.react-flow__attribution,.layout-toast,.hero-ctas,.hero-secondary{display:none!important}
+  .app-shell,.workspace,.canvas-wrap{height:auto;overflow:visible}
+  body{background:#fff}.landing{overflow:visible}
+  .person-card{box-shadow:none;break-inside:avoid}
+  a{text-decoration:none;color:inherit}
+}
+
+.chip,.menu-item,.icon-btn,.gotra-filter label{transition:background .15s,border-color .15s,color .15s}
+.btn{transition:background .15s,border-color .15s,box-shadow .15s,transform .1s}
+.modal-backdrop{animation:backdrop-in .16s ease-out}@keyframes backdrop-in{from{opacity:0}to{opacity:1}}
+.layout-toast{animation:toast-in .2s ease-out}
+@media (prefers-reduced-motion:reduce){.spinner{animation:spin 1.6s linear infinite!important}}
+@page{size:landscape;margin:12mm}
+@media print{
+  .modal-backdrop,.menu,.skip-link,.sidebar-toggle{display:none!important}
+  .person-card,.avatar,.gotra-chip{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

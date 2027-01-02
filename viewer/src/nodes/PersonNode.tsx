@@ -1,5 +1,5 @@
 import { Handle, Position } from "@xyflow/react";
-import type { CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
 import type { Person, Gotra, StyleSettings } from "../graphTypes";
 
 export interface PersonNodeData {
@@ -22,7 +22,7 @@ function initials(name: string): string {
 
 /** Person card (Phase 12): people first, categories second — initials avatar,
  * name hierarchy, gotra as a quiet chip, text badges instead of emoji. */
-export function PersonNode({ data, selected }: { data: PersonNodeData; selected: boolean }) {
+export const PersonNode = memo(function PersonNode({ data, selected }: { data: PersonNodeData; selected: boolean }) {
   const { person, gotra, styleSettings } = data;
   const color = gotra?.color ?? "#8d7f71";
   const name = person.name?.trim() || "(unnamed)";
@@ -52,4 +52,4 @@ export function PersonNode({ data, selected }: { data: PersonNodeData; selected:
       <Handle type="source" position={Position.Bottom} style={{ visibility: "hidden" }} />
     </div>
   );
-}
+});

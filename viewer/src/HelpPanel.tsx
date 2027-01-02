@@ -1,10 +1,10 @@
+import { Modal } from "./ui";
 
 
 
 export function HelpPanel({ onClose }: { onClose: () => void }) {
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+    <Modal label="How to build a family tree here" onClose={onClose}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h3 style={{ margin: 0 }}>How to build a family tree here</h3>
           <button onClick={onClose}>✕</button>
@@ -49,7 +49,6 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
             Otherwise, use "Export updated JSON" to download your edits, or export a PNG/JPEG/PDF to print or share.
           </li>
         </ol>
-      </div>
-    </div>
+    </Modal>
   );
 }

@@ -136,3 +136,12 @@ styles, emoji iconography, centred 1126px scaffold column.
   the label. 154 tests green, build clean, lint 0 errors (1 pre-existing).
 - Before/after screenshots `demo/before-*.png` / `demo/after-*.png` (landing,
   tree, insights, assistant, mobile, handwritten).
+
+## Phase 13 — Launch readiness iteration 2 (branch `phase-13-launch-readiness`)
+
+- Critique of Phase 12 as stranger/UI expert; launch checklist with pass/fail in `docs/launch-checklist.md`.
+- Feedback & safety: toast system (save/export/undo/add/delete/reset), confirm-before-delete, inline form validation, friendly bad-file errors, unsupported-browser note, ErrorBoundary, skip link.
+- Accessibility: shared focus-trapped `Modal` (role/aria-modal/Esc/focus-restore) for all modals, tour progress + arrow keys, reduced-motion fitView.
+- Performance: ELK + jsPDF + html-to-image + handwritten ingestion lazy-loaded; vendor chunks; memo(PersonNode); onlyRenderVisibleElements. Initial JS 2,498 kB → ~591 kB (gzip ~785 → ~189 kB).
+- SEO/sharing: meta description, canonical, OG/Twitter 1200×630, prerendered hero, branded favicon (was stock Vite), 404.html, robots.txt, sitemap.xml, print styles (@page landscape, color-adjust).
+- 154 tests green, build clean, lint 0 errors (2 warnings). Remaining: LICENSE decision, CanvasView split, ELK worker, apple-touch-icon, exit animations, SR list view, real-data laptop verification.
