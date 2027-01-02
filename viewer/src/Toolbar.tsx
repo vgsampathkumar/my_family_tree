@@ -24,6 +24,9 @@ export function Toolbar({
   canUndo,
   selectedCount,
   onAlign,
+  onNewTree,
+  onUploadHandwritten,
+  onOpenFile,
 }: {
   layoutMode: LayoutMode;
   onLayoutModeChange: (mode: LayoutMode) => void;
@@ -39,6 +42,9 @@ export function Toolbar({
   canUndo: boolean;
   selectedCount: number;
   onAlign: (align: "left" | "center" | "right" | "top" | "middle" | "bottom") => void;
+  onNewTree: () => void;
+  onUploadHandwritten: () => void;
+  onOpenFile: () => void;
 }) {
   const alignButtons: { align: "left" | "center" | "right" | "top" | "middle" | "bottom"; glyph: string; label: string }[] = [
     { align: "left", glyph: "⬅", label: "Align left" },
@@ -71,7 +77,7 @@ export function Toolbar({
           <span aria-hidden="true">◆</span><span className="btn-label">Insights</span>{insightCount > 0 ? <span className="count">{insightCount}</span> : null}
         </button>
         <button data-tour="add-person" onClick={onAddPerson} aria-label="Add a person" className="btn btn-secondary">
-          <span aria-hidden="true">+</span><span className="btn-label">Add person</span>
+          <span aria-hidden="true">+</span><span className="btn-label">Add</span>
         </button>
         <button
           onClick={onUndo}
@@ -85,6 +91,10 @@ className="btn btn-quiet btn-sm"
         <OverflowMenu label="More" ariaLabel="More actions" title="Connect people, layout, style, help">
           {(close) => (
             <>
+              <MenuItem onClick={() => { close(); onNewTree(); }}>🌱 New tree — start my own</MenuItem>
+              <MenuItem onClick={() => { close(); onUploadHandwritten(); }}>📓 Upload handwritten photo</MenuItem>
+              <MenuItem onClick={() => { close(); onOpenFile(); }}>📂 Open my saved tree file…</MenuItem>
+              <MenuDivider />
               <MenuItem
                 onClick={() => {
                   close();

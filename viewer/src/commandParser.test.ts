@@ -81,6 +81,47 @@ describe("parseCommand", () => {
     expect(parseCommand(fixture(), "flibberty gibbet").kind).toBe("error");
   });
 
+  it("understands natural narration relative to the selected person", () => {
+    // "my father name is X" with Ananya selected
+    const father = parseCommand(fixture(), "My father name is Kumar Rao", { anchorPersonId: "ananya" });
+    expect(father.kind).toBe("ambiguous"); // Ravi already recorded as father
+    const data = fixture();
+    delete data.people.ravi; data.unions = {}; data.edges = [];
+    const f2 = parseCommand(data, "my father name is Ravi Kumar", { anchorPersonId: "ananya" });
+    expect(f2.kind).toBe("action");
+    if (f2.kind === "action") {
+      const next = graphReducer(data, f2.action)!;
+      const ravi = Object.values(next.people).find((p) => p.name === "Ravi Kumar")!;
+      expect(ravi.gender).toBe("male");
+      expect(next.edges.some((e) => e.type === "child_of" && e.from === "ananya" && e.to === ravi.id)).toBe(true);
+      // then grandfather narration attaches to the father
+      const gf = parseCommand(next, "My grandfather is Narayanan Rao", { anchorPersonId: "ananya" });
+      expect(gf.kind).toBe("action");
+      if (gf.kind === "action") {
+        const next2 = graphReducer(next, gf.action)!;
+        const nar = Object.values(next2.people).find((p) => p.name === "Narayanan Rao")!;
+        expect(next2.edges.some((e) => e.type === "child_of" && e.from === ravi.id && e.to === nar.id)).toBe(true);
+        expect(gf.reply).toMatch(/grandfather/i);
+      }
+    }
+    // mother / add-my-father / flipped forms
+    expect(parseCommand(data, "add my mother Meena Iyer", { anchorPersonId: "ananya" }).kind).toBe("action");
+    expect(parseCommand(data, "Meena Iyer is my mother", { anchorPersonId: "ananya" }).kind).toBe("action");
+    // no anchor + many people -> clarification, never a guess
+    const noAnchor = parseCommand(fixture(), "my father is Kumar Rao");
+    expect(noAnchor.kind).toBe("ambiguous");
+    if (noAnchor.kind === "ambiguous") expect(noAnchor.reply).toMatch(/click your own name/i);
+    // grandfather before father recorded -> clarification
+    const early = parseCommand(data, "my grandfather is Narayanan Rao", { anchorPersonId: "ananya" });
+    expect(early.kind).toBe("ambiguous");
+    // wife + son narration, single-person tree anchor, my name is
+    expect(parseCommand(fixture(), "my wife is Lakshmi Rao", { anchorPersonId: "ananya" }).kind).toBe("action");
+    const solo: FamilyKnowledgeGraph = { schema: "family-knowledge-graph/2", gotras: {}, trees: [], people: { me: { id: "me", name: "Sampath Kumar" } }, unions: {}, edges: [] };
+    expect(parseCommand(solo, "my father name is Kumar Rao").kind).toBe("action");
+    const empty: FamilyKnowledgeGraph = { ...solo, people: {} };
+    expect(parseCommand(empty, "my name is Sampath Kumar").kind).toBe("action");
+  });
+
   it("exposes an LLM tool schema covering every command family", () => {
     const names = AGENT_TOOLS.map((t) => t.name);
     expect(names).toEqual(

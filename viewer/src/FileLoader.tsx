@@ -81,17 +81,26 @@ export function FileLoader({
               explore generations by gothram, see how any two relatives are connected, and grow the
               tree by clicking people, typing, or speaking.
             </p>
-            <div className="hero-ctas">
-              <button className="btn btn-primary btn-lg" onClick={onHandwritten}>
-                <span aria-hidden="true">✎</span> Have a handwritten tree?
+            <div className="path-grid" role="group" aria-label="Choose how to start">
+              <button className="path-card path-primary" onClick={onNew}>
+                <span className="path-icon" aria-hidden="true">🌱</span>
+                <span className="path-title">1 · Start my own tree</span>
+                <span className="path-desc">Begin with yourself, then add father, mother and family by clicking, typing or speaking.</span>
               </button>
-              <button className="btn btn-indigo btn-lg" onClick={onSample}>
-                Try sample tree
+              <button className="path-card" onClick={onHandwritten}>
+                <span className="path-icon" aria-hidden="true">📓</span>
+                <span className="path-title">2 · I have a handwritten tree</span>
+                <span className="path-desc">Upload a photo of the notebook page — we read it, you check every name, the tree builds itself.</span>
+              </button>
+              <button className="path-card" onClick={onSample}>
+                <span className="path-icon" aria-hidden="true">👀</span>
+                <span className="path-title">3 · Try the sample tree</span>
+                <span className="path-desc">Explore the fictional Raghavan family first — 50 people, guided tour included.</span>
               </button>
             </div>
             <div className="hero-secondary">
               {supportsFileSystemAccess ? (
-                <button onClick={handleOpenWithFileSystemAccess}>Open your family file…</button>
+                <button onClick={handleOpenWithFileSystemAccess}>Open my saved tree file…</button>
               ) : (
                 <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14 }}>
                   Open your family file
@@ -108,7 +117,6 @@ export function FileLoader({
                   />
                 </label>
               )}
-              <button onClick={onNew}>Start from scratch</button>
               <button onClick={() => setShowDemo(true)}>
                 ▶ Watch the 78-second demo
               </button>

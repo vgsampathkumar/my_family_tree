@@ -171,6 +171,29 @@ export function addParents(
   return next;
 }
 
+/** Add one parent (father OR mother) — narration commands add them one at
+ * a time ("my father name is …"), unlike ADD_PARENTS which adds both. */
+export function addParent(data: FamilyKnowledgeGraph, personId: string, newPerson: NewPersonInput): FamilyKnowledgeGraph {
+  const resolved = resolvePersonInput(data, newPerson);
+  const next = cloneGraph(resolved.data);
+  const parentId = nextId(next, "person");
+  next.people[parentId] = { ...resolved.person, id: parentId };
+  const existing = Object.values(next.unions).find((u) => (u.children ?? []).includes(personId));
+  if (existing) {
+    const unionId = Object.keys(next.unions).find((id) => next.unions[id] === existing)!;
+    const partners = [...(existing.partners ?? []), parentId];
+    next.unions[unionId] = { ...existing, partners };
+    for (const partnerId of existing.partners ?? []) addSpouseEdges(next, unionId, partnerId, parentId);
+    next.edges.push({ from: personId, to: parentId, type: "child_of", union: unionId });
+    maybeTagCrossFamily(next, unionId, parentId, (existing.partners ?? [])[0] ?? parentId);
+  } else {
+    const unionId = nextId(next, "union");
+    next.unions[unionId] = { id: unionId, partners: [parentId], children: [personId] };
+    next.edges.push({ from: personId, to: parentId, type: "child_of", union: unionId });
+  }
+  return next;
+}
+
 export function linkExistingSpouse(data: FamilyKnowledgeGraph, personAId: string, personBId: string): FamilyKnowledgeGraph {
   // Graph-link validation: no self-marriage, no duplicate union for a pair.
   if (personAId === personBId || !data.people[personAId] || !data.people[personBId]) return data;
@@ -330,6 +353,7 @@ export type GraphAction =
   | { type: "ADD_SPOUSE"; personId: string; newPerson: NewPersonInput; unionId?: string }
   | { type: "ADD_CHILD"; unionId: string; newPerson: NewPersonInput }
   | { type: "ADD_PARENTS"; personId: string; father: NewPersonInput; mother: NewPersonInput }
+  | { type: "ADD_PARENT"; personId: string; newPerson: NewPersonInput }
   | { type: "LINK_EXISTING"; relation: "spouse" | "parent" | "child"; personId: string; otherId: string }
   | { type: "UPDATE_PERSON"; id: string; patch: Partial<Person> }
   | { type: "UPDATE_UNION"; id: string; patch: Partial<Union> }
@@ -355,6 +379,7 @@ export const STRUCTURAL_ACTION_TYPES = new Set<GraphAction["type"]>([
   "ADD_SPOUSE",
   "ADD_CHILD",
   "ADD_PARENTS",
+  "ADD_PARENT",
   "LINK_EXISTING",
   "DELETE_PERSON",
   "RESET_LAYOUT",
@@ -378,6 +403,9 @@ export function graphReducer(data: FamilyKnowledgeGraph | null, action: GraphAct
     case "ADD_PARENTS":
       if (!data) return data;
       return addParents(data, action.personId, action.father, action.mother);
+    case "ADD_PARENT":
+      if (!data) return data;
+      return addParent(data, action.personId, action.newPerson);
     case "LINK_EXISTING":
       if (!data) return data;
       if (action.relation === "spouse") return linkExistingSpouse(data, action.personId, action.otherId);

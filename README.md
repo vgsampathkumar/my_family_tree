@@ -39,6 +39,9 @@ See [`requirements/requirements_and_implementation_plan.md`](requirements/requir
 
 ## Features
 
+**Starting is obvious:** the landing page offers three numbered paths — 1 Start my own tree, 2 I have a handwritten tree (upload a photo), 3 Try the sample tree. Inside a tree, tap **✦ Ask** and just narrate, by typing or voice: “My father name is …”, “My mother is …”, “My grandfather is …” (click your own name first so “my” means you).
+
+
 - **Professional redesign (Phase 12)** — design system in warm maroon/indigo/gold, hero landing (handwritten + sample first), app shell with top bar/search, collapsible filters, right inspector (bottom sheets on mobile), person cards. Review + before/after screenshots: [docs/ui-expert-review.md](docs/ui-expert-review.md), `demo/before-*.png`, `demo/after-*.png`.
 
 - **📷 Have a handwritten tree?** — a notebook page becomes a living tree: extraction (sample data for the bundled fictional Devanathan page; your own photo via a local/open-weights provider — never uploaded, never faked) → **human review** of every person/relationship with confidence badges and include/exclude → "Build my tree". Low-confidence readings stay flagged `uncertain` until you verify them. See the [78-second demo video](https://myfamilytree-dusky.vercel.app/demo/paramparai-demo.mp4).

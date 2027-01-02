@@ -148,7 +148,12 @@ function gotraIdByName(data: FamilyKnowledgeGraph, raw: string): string | undefi
 }
 
 const HELP_REPLY = [
-  "You can type or speak commands like:",
+  "Just tell me about your family, by typing or voice:",
+  "• “My father name is Ravi Kumar”",
+  "• “My mother is Meena Iyer”  •  “My grandfather is …”",
+  "• “Add my father Ravi Kumar”  •  “My wife is …”  •  “My son is …”",
+  "(First click your own name in the tree, so I know who “my” means.)",
+  "Or use commands like:",
   "• “Add person Meena Iyer”",
   "• “Add spouse Ravi Kumar to Meena Iyer”",
   "• “Add child Ananya to Ravi Kumar”",
@@ -158,7 +163,12 @@ const HELP_REPLY = [
   "• “Find Meena”  •  “What needs attention?”",
 ].join("\n");
 
-export function parseCommand(data: FamilyKnowledgeGraph, rawInput: string): CommandResult {
+export interface CommandContext {
+  /** Person selected on the canvas — who "my father / my mother" refers to. */
+  anchorPersonId?: string;
+}
+
+export function parseCommand(data: FamilyKnowledgeGraph, rawInput: string, context: CommandContext = {}): CommandResult {
   const input = rawInput.trim().replace(/\s+/g, " ");
   if (!input) return { kind: "error", reply: "Type a command, or tap the microphone and speak." };
   const lower = input.toLowerCase().replace(/[?.!]+$/, "");
@@ -174,6 +184,90 @@ export function parseCommand(data: FamilyKnowledgeGraph, rawInput: string): Comm
         .filter(Boolean)
         .join("\n"),
     };
+  }
+
+
+  // ---- Natural narration: "my father name is X", "add my mother Y" ----
+  // Anchor = selected person, or the only person in a brand-new tree.
+  const narration =
+    lower.match(/^(?:add )?my (paternal |maternal )?(father|mother|grandfather|grandmother|grandpa|grandma|wife|husband|spouse|son|daughter|child|brother|sister)(?:'s)?(?: name)? (?:is )?(.+)$/) ||
+    lower.match(/^(.+?) is my (paternal |maternal )?(father|mother|grandfather|grandmother|grandpa|grandma|wife|husband|spouse|son|daughter|child|brother|sister)$/);
+  const myName = lower.match(/^my name is (.+)$/);
+  if (myName && !context.anchorPersonId && Object.keys(data.people).length === 0) {
+    const name = titleCase(myName[1]);
+    return { kind: "action", action: { type: "ADD_PERSON", person: { name } }, reply: `Welcome, ${name} — you're the first person in your tree. Now tell me: “my father name is …” or “my mother is …”.` };
+  }
+  if (narration) {
+    const flipped = !lower.startsWith("my ") && !lower.startsWith("add my ");
+    const side = (flipped ? narration[2] : narration[1])?.trim();
+    const relRaw = flipped ? narration[3] : narration[2];
+    const relName = titleCase(flipped ? narration[1] : narration[3]);
+    const rel = relRaw === "grandpa" ? "grandfather" : relRaw === "grandma" ? "grandmother" : relRaw;
+    const people = Object.values(data.people);
+    const anchorId = context.anchorPersonId && data.people[context.anchorPersonId]
+      ? context.anchorPersonId
+      : people.length === 1 ? people[0].id : undefined;
+    if (!anchorId) {
+      return {
+        kind: "ambiguous",
+        reply: people.length === 0
+          ? `First add yourself: say “my name is …” or tap Add. Then tell me “my ${rel} is ${relName}”.`
+          : `Who is “my” here? Click your own name in the tree first (so it's selected), then say “my ${rel} is ${relName}” again.`,
+        candidates: people.map((p) => p.id),
+      };
+    }
+    const anchor = data.people[anchorId];
+    if (relName.toLowerCase() === anchor.name.toLowerCase()) {
+      return { kind: "error", reply: `${relName} is the selected person — a person can't be their own ${rel}.` };
+    }
+    const parentsOf = (id: string) => {
+      const u = Object.values(data.unions).find((x) => (x.children ?? []).includes(id));
+      return (u?.partners ?? []).map((pid) => data.people[pid]).filter(Boolean);
+    };
+    const genderOf = (r: string) => (["father", "grandfather", "husband", "son", "brother"].includes(r) ? "male" : ["mother", "grandmother", "wife", "daughter", "sister"].includes(r) ? "female" : undefined);
+    const existing = people.find((p) => p.name.toLowerCase() === relName.toLowerCase() && p.id !== anchorId);
+    const addParentTo = (childId: string, childName: string, label: string): CommandResult => {
+      const parents = parentsOf(childId);
+      const g = genderOf(rel);
+      if (parents.length >= 2) return { kind: "ambiguous", reply: `${childName} already has two parents recorded (${parents.map((p) => p.name).join(" & ")}). Did you mean to replace one, or is ${relName} a grandparent?`, candidates: parents.map((p) => p.id) };
+      if (g && parents.some((p) => (p.gender ?? "").toLowerCase() === g)) {
+        const dup = parents.find((p) => (p.gender ?? "").toLowerCase() === g)!;
+        return { kind: "ambiguous", reply: `${childName}'s ${label} is already recorded as ${dup.name}. If ${relName} is a different person, check the spelling or edit ${dup.name} in the details panel.`, candidates: [dup.id] };
+      }
+      if (existing) return { kind: "action", action: { type: "LINK_EXISTING", relation: "child", personId: existing.id, otherId: childId }, reply: `Linked ${relName} as ${childName}'s ${label}.` };
+      return { kind: "action", action: { type: "ADD_PARENT", personId: childId, newPerson: { name: relName, ...(g ? { gender: g } : {}) } }, reply: `Added ${relName} as ${childName}'s ${label}.` };
+    };
+    if (rel === "father" || rel === "mother") return addParentTo(anchorId, anchor.name, rel);
+    if (rel === "grandfather" || rel === "grandmother") {
+      const parents = parentsOf(anchorId);
+      const wantGender = side === "maternal" ? "female" : "male";
+      const via = parents.find((p) => (p.gender ?? "").toLowerCase() === wantGender) ?? (parents.length === 1 ? parents[0] : undefined);
+      if (!via) {
+        return { kind: "ambiguous", reply: `I need ${anchor.name}'s ${side === "maternal" ? "mother" : "father"} recorded first, so I know whose parent ${relName} is. Say “my ${side === "maternal" ? "mother" : "father"} is …”, then tell me about ${relName} again — or click that parent and say “my ${rel === "grandfather" ? "father" : "mother"} is ${relName}”.`, candidates: parents.map((p) => p.id) };
+      }
+      const label = rel === "grandfather" ? "father" : "mother";
+      const result = addParentTo(via.id, via.name, label);
+      if (result.kind === "action") result.reply = `Added ${relName} as ${via.name}'s ${label} — ${anchor.name}'s ${side ?? "paternal"} ${rel}.`;
+      return result;
+    }
+    if (rel === "wife" || rel === "husband" || rel === "spouse") {
+      if (existing) return { kind: "action", action: { type: "LINK_EXISTING", relation: "spouse", personId: anchorId, otherId: existing.id }, reply: `Linked ${relName} as ${anchor.name}'s spouse.` };
+      const g = genderOf(rel);
+      return { kind: "action", action: { type: "ADD_SPOUSE", personId: anchorId, newPerson: { name: relName, ...(g ? { gender: g } : {}) } }, reply: `Added ${relName} as ${anchor.name}'s ${rel}.` };
+    }
+    if (rel === "son" || rel === "daughter" || rel === "child") {
+      const union = Object.values(data.unions).find((u) => (u.partners ?? []).includes(anchorId));
+      if (!union) return { kind: "error", reply: `${anchor.name} has no recorded spouse yet, so I can't attach a child. Say “my wife is …” / “my husband is …” first.` };
+      const unionId = Object.keys(data.unions).find((id) => data.unions[id] === union)!;
+      const g = genderOf(rel);
+      return { kind: "action", action: { type: "ADD_CHILD", unionId, newPerson: { name: relName, ...(g ? { gender: g } : {}) } }, reply: `Added ${relName} as ${anchor.name}'s ${rel}.` };
+    }
+    // brother / sister: another child of the anchor's parents
+    const parentUnion = Object.values(data.unions).find((u) => (u.children ?? []).includes(anchorId));
+    if (!parentUnion) return { kind: "error", reply: `I need ${anchor.name}'s parents recorded first to add a ${rel}. Say “my father is …” and “my mother is …”, then try again.` };
+    const puId = Object.keys(data.unions).find((id) => data.unions[id] === parentUnion)!;
+    const g = genderOf(rel);
+    return { kind: "action", action: { type: "ADD_CHILD", unionId: puId, newPerson: { name: relName, ...(g ? { gender: g } : {}) } }, reply: `Added ${relName} as ${anchor.name}'s ${rel}.` };
   }
 
   // How is A related to B? / relationship between A and B

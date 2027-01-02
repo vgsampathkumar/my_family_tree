@@ -82,6 +82,16 @@ export default function App() {
   // Dirty-state chip (Iteration 3): true after any edit since load/save.
   const [dirty, setDirty] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
+  // First-run coach mark pointing at Ask (discoverability fix): Sampath
+  // couldn't find chat/voice, so point at it once with example commands.
+  const [showAskHint, setShowAskHint] = useState(() => {
+    try { return localStorage.getItem("paramparai-ask-hint-done") !== "1"; } catch { return true; }
+  });
+  const dismissAskHint = useCallback(() => {
+    setShowAskHint(false);
+    try { localStorage.setItem("paramparai-ask-hint-done", "1"); } catch { /* private mode */ }
+  }, []);
+  const openFileInputRef = useRef<HTMLInputElement>(null);
   const dataRef = useRef<FamilyKnowledgeGraph | null>(null);
   const layoutSeqRef = useRef(0);
   useEffect(() => {
@@ -186,6 +196,9 @@ export default function App() {
   }, [handleLoad]);
 
   const handleNew = useCallback(() => {
+    setIsSample(false);
+    setShowHandwritten(false);
+    setOverlay(null);
     setLoading(true);
     setFileHandle(null);
     setSelection(null);
@@ -469,6 +482,31 @@ export default function App() {
             canUndo={undoStack.length > 0}
             selectedCount={selectedNodeIds.length}
             onAlign={handleAlign}
+            onNewTree={handleNew}
+            onUploadHandwritten={() => { setOverlay(null); setShowHandwritten(true); }}
+            onOpenFile={() => openFileInputRef.current?.click()}
+          />
+          <input
+            ref={openFileInputRef}
+            type="file"
+            accept="application/json"
+            aria-label="Open my saved tree file"
+            style={{ display: "none" }}
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              try {
+                const parsed = JSON.parse(await file.text()) as FamilyKnowledgeGraph;
+                if (!parsed || typeof parsed !== "object" || !parsed.people || !parsed.unions || !parsed.gotras || !Array.isArray(parsed.edges)) {
+                  throw new Error("not a tree file");
+                }
+                setShowHandwritten(false);
+                handleLoad(parsed, null);
+              } catch {
+                toast("That file doesn't look like a saved Paramparai tree (.json). Your current tree was not changed.", "error");
+              }
+            }}
           />
           <ExportControls
             title={data.title ?? "Family Tree"}
@@ -482,6 +520,33 @@ export default function App() {
           />
         </div>
       </BrandHeader>
+      {showAskHint && !showTour && !showHandwritten && (
+        <div className="ask-hint" role="note" aria-label="Tip: use Ask to build your tree by typing or speaking">
+          <div className="ask-hint-arrow" aria-hidden="true">↑</div>
+          <strong>Build by talking — tap ✦ Ask (top bar)</strong>
+          <p>Then type, or tap 🎙 and speak:</p>
+          <ul>
+            <li>“My father name is …”</li>
+            <li>“My mother is …” · “My grandfather is …”</li>
+            <li>“How is … related to …?”</li>
+          </ul>
+          <p className="ask-hint-sub">Click your own name in the tree first, so “my” means you. New tree &amp; handwritten upload live under <strong>More ▾</strong>.</p>
+          <div className="ask-hint-actions">
+            <button className="btn btn-primary btn-sm" onClick={() => { dismissAskHint(); setOverlay("assistant"); }}>Open Ask</button>
+            <button className="btn btn-quiet btn-sm" onClick={dismissAskHint}>Got it</button>
+          </div>
+        </div>
+      )}
+      {showHandwritten ? (
+        <div id="main-content" style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", overflowY: "auto" }}>
+          <Suspense fallback={<div className="empty-state" style={{ paddingTop: 80 }}><Spinner label="Opening handwritten-tree reader…" /></div>}>
+            <HandwrittenIngestion
+              onCancel={() => setShowHandwritten(false)}
+              onBuild={(graph) => { setShowHandwritten(false); handleLoad(graph, null); }}
+            />
+          </Suspense>
+        </div>
+      ) : (
       <div className="workspace" id="main-content">
       <Sidebar
         open={sidebarOpen}
@@ -505,7 +570,7 @@ export default function App() {
               <p>
                 Add yourself or the eldest ancestor you know. Then click any person to add their spouse,
                 children, and parents — or open <strong>Ask</strong> and simply say
-                “add spouse … to …”. The tree grows one relationship at a time.
+                “my father name is …”. The tree grows one relationship at a time.
               </p>
               <button className="btn btn-primary btn-lg" onClick={() => setAddingFirstPerson(true)}>
                 + Add the first person
@@ -603,6 +668,8 @@ export default function App() {
             onAction={dispatch}
             onSelectPerson={(id) => setSelection({ kind: "person", id })}
             onClose={() => setOverlay(null)}
+            anchorPersonId={selection?.kind === "person" ? selection.id : undefined}
+            anchorName={selectedPerson?.name}
           />
         )}
         {panelSelection && detailsVisible(true, overlay) && (
@@ -635,6 +702,7 @@ export default function App() {
         )}
       </div>
       </div>
+      )}
       {confirmDeleteId && data.people[confirmDeleteId] && (
         <ConfirmDialog
           title={`Delete ${data.people[confirmDeleteId].name}?`}

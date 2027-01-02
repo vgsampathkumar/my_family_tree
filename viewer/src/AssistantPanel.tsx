@@ -32,11 +32,11 @@ function speechRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
 }
 
 const SUGGESTIONS = [
-  "What needs attention?",
+  "My father name is …",
+  "My mother is …",
+  "My grandfather is …",
   "How is … related to …?",
-  "Add person …",
-  "Add spouse … to …",
-  "Find …",
+  "What needs attention?",
 ];
 
 export function AssistantPanel({
@@ -45,6 +45,8 @@ export function AssistantPanel({
   onSelectPerson,
   onClose,
   initialQuestion,
+  anchorPersonId,
+  anchorName,
 }: {
   data: FamilyKnowledgeGraph;
   onAction: (action: GraphAction) => void;
@@ -52,11 +54,14 @@ export function AssistantPanel({
   onClose: () => void;
   /** Pre-filled + auto-asked once (guided tour demo question). */
   initialQuestion?: string;
+  /** Selected person — who "my father" refers to in narration commands. */
+  anchorPersonId?: string;
+  anchorName?: string;
 }) {
   const [messages, setMessages] = useState<Message[]>([
     {
       from: "assistant",
-      text: "Ask me how two people are related, or tell me to add/connect people — by typing or voice. Try “help” for examples.",
+      text: "Tell me about your family — type or tap the microphone and speak. Try: “My father name is …”, “My mother is …”, “My grandfather is …”. First click your own name in the tree so I know who “my” means.",
     },
   ]);
   const [draft, setDraft] = useState("");
@@ -81,7 +86,7 @@ export function AssistantPanel({
   function submit(text: string) {
     const trimmed = text.trim();
     if (!trimmed) return;
-    const result = parseCommand(data, trimmed);
+    const result = parseCommand(data, trimmed, { anchorPersonId });
     if (result.kind === "action") onAction(result.action);
     if (result.kind === "answer" && result.selectPersonId) onSelectPerson(result.selectPersonId);
     setMessages((prev) => [
@@ -118,7 +123,7 @@ export function AssistantPanel({
       <div className="panel-head">
         <div>
           <h3>Ask about your family</h3>
-          <p className="sub">Type or speak — relationships, additions, connections.</p>
+          <p className="sub">{anchorName ? <>Speaking as <strong>{anchorName}</strong> — “my father” means {anchorName}&rsquo;s father. Type or tap 🎙 to speak.</> : "Type or tap 🎙 to speak. Click your own name in the tree first, so “my father” knows who “my” is."}</p>
         </div>
         <button className="icon-btn" onClick={onClose} aria-label="Close assistant">×</button>
       </div>
@@ -153,7 +158,7 @@ export function AssistantPanel({
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="e.g. How is Ananya related to Meena?"
+          placeholder="e.g. My father name is …"
           aria-label="Type a command or question"
           
         />
@@ -172,7 +177,7 @@ export function AssistantPanel({
               cursor: "pointer",
             }}
           >
-            {listening ? "■" : "◉"}
+            {listening ? "■ Stop" : "🎙 Speak"}
           </button>
         ) : (
           <span title="Voice input isn't supported in this browser — typing works everywhere" style={{ alignSelf: "center", fontSize: 12, color: "#888" }}>

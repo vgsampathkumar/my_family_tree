@@ -1,6 +1,6 @@
 # PROGRESS — Paramparai / Vamsavali
 
-_Last updated: 2027-01-02. Maintained by Sundu (orchestrator). Update this file at the end of every work session — it is the single source of truth for resuming without losing momentum, regardless of which tool (Muse, Claude Code) did the last session._
+_Last updated: 2027-01-02 (discoverability fix)._ Maintained by Sundu (orchestrator). Update this file at the end of every work session — it is the single source of truth for resuming without losing momentum, regardless of which tool (Muse, Claude Code) did the last session._
 
 ## Working model (hybrid)
 
@@ -185,3 +185,6 @@ styles, emoji iconography, centred 1126px scaffold column.
   canvas fit padding reserves inspector width when a right panel is
   open (bottom-sheet height on mobile) via `canvasFit.ts` — also fixes
   xyflow padding 0.18 silently meaning 0px. 168 tests.
+
+## Discoverability fix (2027-01-02)
+Sampath, inside the sample tree, couldn't find: start-new-tree, handwritten upload, or the chat/voice interface (mobile top bar was icon-only). Fixes: landing now has three numbered primary path cards (1 Start my own tree, 2 I have a handwritten tree — upload photo, 3 Try sample tree; open-file secondary); mobile top-bar buttons stay labeled (Ask/Insights/Add, scrollable row); More menu leads with New tree / Upload handwritten photo / Open saved file (handwritten reader now opens from inside a tree too); first-run coach mark points at Ask with example commands incl. 🎙 voice (localStorage once); assistant parser understands natural narration relative to the selected person — "my father name is X", "my mother is X", "my grandfather is X" (paternal default, maternal supported), "add my father X", wife/husband/son/daughter/brother/sister, "X is my mother", "my name is X" on empty tree — with clarification instead of guessing when anchor/parent is missing or already recorded (new ADD_PARENT reducer action). Tests 169 green.
