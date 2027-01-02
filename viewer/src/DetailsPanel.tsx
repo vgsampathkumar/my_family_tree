@@ -87,13 +87,12 @@ export function DetailsPanel({
       .filter((id) => id !== match.personId)
       .map((id) => data.people[id]?.name || id);
     return (
-      <div style={panelStyle} key={`${match.union ?? "direct"}-${match.personId}`}>
-        <button onClick={onClose} style={{ float: "right" }}>
-          ✕
-        </button>
-        <h3 style={{ marginTop: 0 }}>Relationship</h3>
+      <aside className="inspector" key={`${match.union ?? "direct"}-${match.personId}`}>
+        <div className="panel-head"><div><h3>Relationship</h3></div>
+        <button className="icon-btn" onClick={onClose} aria-label="Close details">×</button></div>
+        <div className="inspector-scroll">
         <div style={{ fontSize: 13, marginBottom: 8 }}>
-          <span style={{ cursor: "pointer", color: "#2a5db0" }} onClick={() => onSelectPerson(match.personId)}>
+          <span style={{ cursor: "pointer", color: "var(--indigo-700)", fontWeight: 600 }} onClick={() => onSelectPerson(match.personId)}>
             {data.people[match.personId]?.name || match.personId}
           </span>
           {" ↔ "}
@@ -122,7 +121,8 @@ export function DetailsPanel({
             </label>
           </>
         )}
-      </div>
+        </div>
+      </aside>
     );
   }
 
@@ -130,16 +130,15 @@ export function DetailsPanel({
     const union = selection.data;
     const names = (ids?: string[]) =>
       (ids ?? []).map((id) => (
-        <div key={id} style={{ cursor: "pointer", color: "#2a5db0" }} onClick={() => onSelectPerson(id)}>
+        <div key={id} style={{ cursor: "pointer", color: "var(--indigo-700)", fontWeight: 600 }} onClick={() => onSelectPerson(id)}>
           {data.people[id]?.name || id}
         </div>
       ));
     return (
-      <div style={panelStyle} key={union.id}>
-        <button onClick={onClose} style={{ float: "right" }}>
-          ✕
-        </button>
-        <h3 style={{ marginTop: 0 }}>Union</h3>
+      <aside className="inspector" key={union.id}>
+        <div className="panel-head"><div><h3>Union</h3><p className="sub">Partners and children</p></div>
+        <button className="icon-btn" onClick={onClose} aria-label="Close details">×</button></div>
+        <div className="inspector-scroll">
         <label style={fieldLabel}>
           Basis / notes
           <input
@@ -153,7 +152,8 @@ export function DetailsPanel({
         {names(union.partners)}
         <div style={{ fontSize: 12, fontWeight: 600, marginTop: 8 }}>Children (edit via a person's Actions)</div>
         {names(union.children)}
-      </div>
+        </div>
+      </aside>
     );
   }
 
@@ -175,14 +175,18 @@ export function DetailsPanel({
   }
 
   return (
-    <div style={panelStyle} key={person.id}>
-      <button onClick={onClose} style={{ float: "right" }}>
-        ✕
-      </button>
-      <h3 style={{ marginTop: 0 }}>{person.name || "(unnamed)"}</h3>
+    <aside className="inspector" key={person.id}>
+      <div className="panel-head">
+        <div>
+          <h3>{person.name || "(unnamed)"}</h3>
+          <p className="sub">{[gotra?.name, person.surname ?? person.clan].filter(Boolean).join(" · ") || "Family member"}</p>
+        </div>
+        <button className="icon-btn" onClick={onClose} aria-label="Close details">×</button>
+      </div>
+      <div className="inspector-scroll">
 
       <details open>
-        <summary style={{ fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Identity</summary>
+        <summary>Identity</summary>
         <div style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 4 }}>
           <label style={fieldLabel}>
             Name
@@ -272,7 +276,7 @@ export function DetailsPanel({
       </details>
 
       <details>
-        <summary style={{ fontSize: 12, fontWeight: 600, cursor: "pointer", marginTop: 8 }}>Vital stats</summary>
+        <summary>Vital stats</summary>
         <div style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 4 }}>
           <label style={fieldLabel}>
             Date of birth
@@ -313,7 +317,7 @@ export function DetailsPanel({
       </details>
 
       <details>
-        <summary style={{ fontSize: 12, fontWeight: 600, cursor: "pointer", marginTop: 8 }}>Family (unlinked text)</summary>
+        <summary>Family (unlinked text)</summary>
         <div style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 4 }}>
           <label style={fieldLabel}>
             Father's name
@@ -394,7 +398,7 @@ export function DetailsPanel({
       </details>
 
       <details>
-        <summary style={{ fontSize: 12, fontWeight: 600, cursor: "pointer", marginTop: 8 }}>Notes</summary>
+        <summary>Notes</summary>
         <div style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: 4 }}>
           <label style={fieldLabel}>
             Aliases (comma-separated)
@@ -429,7 +433,7 @@ export function DetailsPanel({
 
       {otherFields.length > 0 && (
         <details style={{ marginTop: 8 }}>
-          <summary style={{ fontSize: 12, fontWeight: 600, cursor: "pointer" }}>Other fields</summary>
+          <summary>Other fields</summary>
           <pre style={{ fontSize: 11, whiteSpace: "pre-wrap", background: "#f7f7f7", padding: 6, borderRadius: 4 }}>
             {otherFields.map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join("\n")}
           </pre>
@@ -450,9 +454,10 @@ export function DetailsPanel({
           + Add Parents
         </button>
         <button onClick={() => setModal("link")}>Link to Existing Person</button>
-        <button onClick={() => onDeletePerson(person.id)} style={{ color: "#c0392b" }}>
+        <button onClick={() => onDeletePerson(person.id)} className="btn btn-quiet" style={{ color: "var(--danger)" }}>
           Delete Person
         </button>
+      </div>
       </div>
 
       {modal === "spouse" && (
@@ -554,22 +559,10 @@ export function DetailsPanel({
           }}
         />
       )}
-    </div>
+    </aside>
   );
 }
 
-const panelStyle = {
-  position: "absolute" as const,
-  top: 0,
-  right: 0,
-  width: 340,
-  height: "100%",
-  background: "#fff",
-  borderLeft: "1px solid #ddd",
-  padding: 16,
-  overflowY: "auto" as const,
-  boxShadow: "-2px 0 6px rgba(0,0,0,0.08)",
-};
 
-const fieldLabel = { fontSize: 12, fontWeight: 600, display: "block", marginTop: 8 };
-const fieldInput = { width: "100%", padding: 6, marginTop: 2, boxSizing: "border-box" as const };
+const fieldLabel = { fontSize: 12.5, fontWeight: 600, display: "block", marginTop: 10, color: "var(--ink-2)" } as const;
+const fieldInput = { width: "100%", marginTop: 4, boxSizing: "border-box" as const };

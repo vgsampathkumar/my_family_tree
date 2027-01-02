@@ -151,7 +151,7 @@ export function GotraCombobox({
                 e.preventDefault();
                 commit(text);
               }}
-              style={{ padding: "5px 8px", borderRadius: 6, cursor: "pointer", fontSize: 13, color: "#1f6f4a" }}
+              style={{ padding: "5px 8px", borderRadius: 6, cursor: "pointer", fontSize: 13, color: "#6d1f2c" }}
             >
               Use “{text.trim()}” (custom)
             </li>

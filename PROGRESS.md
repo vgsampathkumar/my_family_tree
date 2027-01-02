@@ -11,7 +11,7 @@ _Last updated: 2027-01-01. Maintained by Sundu (orchestrator). Update this file 
 ## Current state (verified 2027-01-01)
 
 - Repo: github.com/vgsampathkumar/my_family_tree (public). Stack: Vite + React 19 + TypeScript, React Flow (@xyflow/react 13), ELK.js, html-to-image, jsPDF. No backend, $0/month.
-- **Done & merged:** Phase 0 data reconciliation + validator; Phase 1 viewer MVP; Phase 2 PNG/PDF export; Phase 3 interactive builder; Phase 4 richer schema/canvas editing/JPEG; Phase 5 canvas power-tools, relationship finder, onboarding; dual branding Paramparai/Vamsavali; Phase 9 agentic assistant & self-explanatory UX (FR-23…FR-36, M1 + new-user experience); Phase 10 handwritten ingestion + demo video + UI simplification (FR-37…FR-44); Phase 11 North-India coverage + gotra combobox + demo music (FR-45…FR-47). Requirements FR-1…FR-19, FR-22…FR-47 implemented (FR-20/21 superseded/deferred, see below).
+- **Done & merged:** Phase 0 data reconciliation + validator; Phase 1 viewer MVP; Phase 2 PNG/PDF export; Phase 3 interactive builder; Phase 4 richer schema/canvas editing/JPEG; Phase 5 canvas power-tools, relationship finder, onboarding; dual branding Paramparai/Vamsavali; Phase 9 agentic assistant & self-explanatory UX (FR-23…FR-36, M1 + new-user experience); Phase 10 handwritten ingestion + demo video + UI simplification (FR-37…FR-44); Phase 11 North-India coverage + gotra combobox + demo music (FR-45…FR-47); Phase 12 UI expert review + professional redesign (FR-48…FR-50). Requirements FR-1…FR-19, FR-22…FR-50 implemented (FR-20/21 superseded/deferred, see below).
 - **Not built:** Phase 7 privacy/sharing/accounts (FR-21). Phase 6 handwritten ingestion was built backend-free as Phase 10 (local/open-weights providers + human review); Phase 8 chat/voice was superseded by Phase 9. Remaining LLM work (Phase 9 M2 Ollama/WebLLM adapter, real Tesseract/vision extractor) is local-model plumbing, no paid API.
 - **Build verified 2027-01-01:** `npm install` clean (79 packages); `npm run build` (tsc + vite) succeeds in ~2s. Dev server serves HTTP 200.
   - Bundle: main chunk 2,410 kB minified / 759 kB gzip (ELK + jsPDF + html2canvas dominate); total dist 2.8 MB. Vite warns chunk >500 kB — code-splitting opportunity, not a blocker.
@@ -110,3 +110,29 @@ Sampath's 3 observations 2027-01-01. Research + naming: `docs/north-india-gotra-
 - `gotraCatalog.ts` (~70 entries: Saptarishi+Agastya roots, common, Agarwal/Jat community labelled) + `GotraCombobox.tsx` type-to-filter with alias normalisation (Bharadwaj→Bharadwaja) and custom entry; wired into add-person, details, handwritten review, sidebar add-gothram. Reducer `ensureGotra`/`SET_PERSON_GOTRA`/`SET_REGION_PROFILE`.
 - Demo video music: original synthesis (`scripts/generate-demo-music.py`), muxed under captions. V1 mean −21 dB was inaudible on Sampath's iPhone; remixed 2027-01-01 as continuous catchy Hamsadhwani/Mohanam hook + tanpura drone + mridangam-like pulse + manjira, mean −15.0 dB, max −2.4 dB, −12.3 LUFS, AAC-LC stereo 48kHz, faststart, 2.8 MB. No copyrighted track.
 - 153 tests green (7 new), build/lint clean.
+
+
+## Phase 12 — UI expert review + professional redesign (branch `phase-12-ui-redesign`)
+
+Sampath: "has everything but not organized intuitively, not professional-looking."
+Diagnosis in `docs/ui-expert-review.md`: no design system (Vite scaffold CSS +
+~55 ad-hoc hex colours inline), landing with four equal cards and no primary
+action, floating toolbar covering eldest generation, three inconsistent panel
+styles, emoji iconography, centred 1126px scaffold column.
+
+- Design tokens + component classes in `viewer/src/index.css` (maroon/indigo/
+  gold, warm paper, serif display + sans, spacing/radius/shadow scales, focus
+  rings); scaffold CSS/assets deleted; global element styles professionalise
+  untouched components. No external fonts/network.
+- Landing hero: handwritten + sample primary, open/start secondary, notebook→
+  tree visual, Thatha answer card, proof strip, trust line.
+- App shell: top bar (brand, tree title/count, search, Filters toggle, Ask,
+  Insights+count, Add person, Undo, More, Export), collapsible left filters,
+  unified right inspector (details/assistant/insights; mobile bottom sheets),
+  bottom-left zoom, styled minimap, person cards (initials avatar, gotra chip,
+  text badges), warm dot-grid canvas.
+- Cousin kinship labels (`kinshipLabel` in relationshipFinder): first/second
+  cousins, removed, great-grandparent, in-law variants — answers now lead with
+  the label. 154 tests green, build clean, lint 0 errors (1 pre-existing).
+- Before/after screenshots `demo/before-*.png` / `demo/after-*.png` (landing,
+  tree, insights, assistant, mobile, handwritten).

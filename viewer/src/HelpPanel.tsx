@@ -1,29 +1,10 @@
-import type { CSSProperties } from "react";
 
-const backdrop: CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  background: "rgba(0,0,0,0.35)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  zIndex: 25,
-};
 
-const box: CSSProperties = {
-  background: "#fff",
-  borderRadius: 8,
-  padding: 24,
-  width: 480,
-  maxHeight: "80vh",
-  overflowY: "auto",
-  boxShadow: "0 4px 24px rgba(0,0,0,0.25)",
-};
 
 export function HelpPanel({ onClose }: { onClose: () => void }) {
   return (
-    <div style={backdrop} onClick={onClose}>
-      <div style={box} onClick={(e) => e.stopPropagation()}>
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-box" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h3 style={{ margin: 0 }}>How to build a family tree here</h3>
           <button onClick={onClose}>✕</button>

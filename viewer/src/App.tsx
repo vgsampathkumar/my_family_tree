@@ -85,6 +85,7 @@ export default function App() {
   const [showTour, setShowTour] = useState(false);
   const [isSample, setIsSample] = useState(false);
   const [showHandwritten, setShowHandwritten] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === "undefined" || window.innerWidth > 860);
   const [undoStack, setUndoStack] = useState<FamilyKnowledgeGraph[]>([]);
   const dataRef = useRef<FamilyKnowledgeGraph | null>(null);
   useEffect(() => {
@@ -278,9 +279,9 @@ export default function App() {
 
   if (!data) {
     return (
-      <div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
+      <div className="app-shell">
         <BrandHeader brand={brand} onSetBrand={setBrand} />
-        <div style={{ flex: 1, minHeight: 0 }}>
+        <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
           {showHandwritten ? (
             <HandwrittenIngestion
               onCancel={() => setShowHandwritten(false)}
@@ -306,9 +307,12 @@ export default function App() {
 
   if (loading && !graph) {
     return (
-      <div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
+      <div className="app-shell">
         <BrandHeader brand={brand} onSetBrand={setBrand} />
-        <div style={{ padding: 40 }}>Laying out {Object.keys(data.people).length} people…</div>
+        <div className="empty-state" style={{ paddingTop: 90 }}>
+          <div className="glyph" aria-hidden="true">❦</div>
+          <p>Laying out {Object.keys(data.people).length} people…</p>
+        </div>
       </div>
     );
   }
@@ -364,38 +368,96 @@ export default function App() {
     },
   ];
 
+  const peopleCount = Object.keys(data.people).length;
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
-      <BrandHeader brand={brand} onSetBrand={setBrand} />
-      <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
+    <ReactFlowProvider>
+    <div className="app-shell">
+      <BrandHeader
+        brand={brand}
+        onSetBrand={setBrand}
+        context={
+          <>
+            <span className="topbar-divider" aria-hidden="true" />
+            <div className="tree-title">
+              <div className="tree-title-name">{data.title ?? "Family Tree"}</div>
+              <div className="tree-title-meta">
+                {peopleCount} {peopleCount === 1 ? "person" : "people"} · {Object.keys(data.gotras).length} gothrams
+                {search.trim() ? ` · ${matchingIds?.size ?? 0} match${(matchingIds?.size ?? 0) === 1 ? "" : "es"}` : ""}
+              </div>
+            </div>
+            <div className="topbar-search">
+              <input
+                type="search"
+                placeholder="Search people…"
+                aria-label="Search people by name or alias"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+          </>
+        }
+      >
+        <div className="topbar-actions">
+          <button
+            className="btn btn-quiet btn-sm"
+            aria-expanded={sidebarOpen}
+            aria-label="Toggle filters panel"
+            title="Show or hide the filters panel"
+            onClick={() => setSidebarOpen((v) => !v)}
+          >
+            <span aria-hidden="true">☰</span><span className="btn-label">Filters</span>
+          </button>
+          <Toolbar
+            layoutMode={(data.layoutMode ?? "vertical") as LayoutMode}
+            onLayoutModeChange={(mode) => dispatch({ type: "SET_LAYOUT_MODE", mode })}
+            onAddPerson={() => setAddingPerson(true)}
+            onConnectPeople={() => setConnectingPeople(true)}
+            onToggleStyle={() => setShowStylePanel((v) => !v)}
+            onOpenRelationshipFinder={() => setShowRelationshipFinder(true)}
+            onOpenHelp={() => setShowHelp(true)}
+            onOpenAssistant={() => setOverlay((v) => toggleOverlay(v, "assistant"))}
+            onOpenInsights={() => setOverlay((v) => toggleOverlay(v, "insights"))}
+            insightCount={insights.filter((i) => i.severity !== "discovery").length}
+            onUndo={handleUndo}
+            canUndo={undoStack.length > 0}
+            selectedCount={selectedNodeIds.length}
+            onAlign={handleAlign}
+          />
+          <ExportControls
+            title={data.title ?? "Family Tree"}
+            gotras={data.gotras}
+            data={data}
+            fileHandle={fileHandle}
+            onResetLayout={() => dispatch({ type: "RESET_LAYOUT" })}
+          />
+        </div>
+      </BrandHeader>
+      <div className="workspace">
       <Sidebar
-        search={search}
-        onSearch={setSearch}
+        open={sidebarOpen}
         gotras={data.gotras}
         activeGotras={activeGotras}
         onToggleGotra={toggleGotra}
         onAddGotra={(name, tamil, color) => dispatch({ type: "ADD_GOTRA", name, tamil, color })}
         regionProfile={data.regionProfile}
         onSetRegionProfile={(regionProfile) => dispatch({ type: "SET_REGION_PROFILE", regionProfile })}
-        matchCount={matchingIds?.size ?? 0}
       />
-      <div style={{ position: "relative", flex: 1 }}>
-      <ReactFlowProvider>
+      <div className="canvas-wrap">
         {relayouting && (
-          <div style={{ position: "absolute", top: 10, right: 10, zIndex: 6, background: "#333", color: "#fff", padding: "4px 10px", borderRadius: 4, fontSize: 12 }}>
+          <div className="layout-toast" role="status">
             Updating layout…
           </div>
         )}
         {isEmpty && !addingFirstPerson && (
-          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 4 }}>
-            <div style={{ textAlign: "center", maxWidth: 440, padding: 24, background: "#fff", border: "1px solid #e3e3e3", borderRadius: 14, boxShadow: "0 6px 24px rgba(0,0,0,0.08)" }}>
-              <h3 style={{ marginTop: 0 }}>Start with one person</h3>
-              <p style={{ color: "#555", lineHeight: 1.55 }}>
+          <div className="empty-canvas">
+            <div className="empty-canvas-card"><div className="eyebrow">Begin</div>
+              <h3>Start with one person</h3>
+              <p>
                 Add yourself or the eldest ancestor you know. Then click any person to add their spouse,
                 children, and parents — or open <strong>Ask</strong> and simply say
                 “add spouse … to …”. The tree grows one relationship at a time.
               </p>
-              <button onClick={() => setAddingFirstPerson(true)} style={{ fontSize: 16, padding: "9px 18px", borderRadius: 9, border: "none", background: "#1f6f4a", color: "#fff", cursor: "pointer" }}>
+              <button className="btn btn-primary btn-lg" onClick={() => setAddingFirstPerson(true)}>
                 + Add the first person
               </button>
             </div>
@@ -435,49 +497,6 @@ export default function App() {
         )}
         {showRelationshipFinder && <RelationshipFinderPanel data={data} onClose={() => setShowRelationshipFinder(false)} />}
         {showHelp && <HelpPanel onClose={() => setShowHelp(false)} />}
-        <div
-          style={{
-            position: "absolute",
-            top: 10,
-            left: 10,
-            zIndex: 5,
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            gap: 8,
-            maxWidth: "calc(100% - 20px)",
-            background: "rgba(255,255,255,0.92)",
-            border: "1px solid #e3e3e3",
-            borderRadius: 12,
-            padding: "8px 10px",
-            boxShadow: "0 4px 18px rgba(0,0,0,0.08)",
-            backdropFilter: "blur(4px)",
-          }}
-        >
-          <Toolbar
-            layoutMode={(data.layoutMode ?? "vertical") as LayoutMode}
-            onLayoutModeChange={(mode) => dispatch({ type: "SET_LAYOUT_MODE", mode })}
-            onAddPerson={() => setAddingPerson(true)}
-            onConnectPeople={() => setConnectingPeople(true)}
-            onToggleStyle={() => setShowStylePanel((v) => !v)}
-            onOpenRelationshipFinder={() => setShowRelationshipFinder(true)}
-            onOpenHelp={() => setShowHelp(true)}
-            onOpenAssistant={() => setOverlay((v) => toggleOverlay(v, "assistant"))}
-            onOpenInsights={() => setOverlay((v) => toggleOverlay(v, "insights"))}
-            insightCount={insights.filter((i) => i.severity !== "discovery").length}
-            onUndo={handleUndo}
-            canUndo={undoStack.length > 0}
-            selectedCount={selectedNodeIds.length}
-            onAlign={handleAlign}
-          />
-          <ExportControls
-            title={data.title ?? "Family Tree"}
-            gotras={data.gotras}
-            data={data}
-            fileHandle={fileHandle}
-            onResetLayout={() => dispatch({ type: "RESET_LAYOUT" })}
-          />
-        </div>
         {showStylePanel && (
           <StyleSettingsPanel
             settings={data.styleSettings ?? {}}
@@ -512,9 +531,9 @@ export default function App() {
           }}
         >
           <InitialFit graph={graph} graphKey={`${data.title ?? ""}:${Object.keys(data.people).length}`} />
-          <Background />
-          <Controls />
-          <MiniMap />
+          <Background gap={26} size={1.4} color="#ddd0ba" />
+          <Controls position="bottom-left" showInteractive={false} />
+          <MiniMap position="bottom-right" style={{ width: 132, height: 84 }} pannable zoomable nodeColor="#c9a86a" maskColor="rgba(250,247,241,.72)" />
         </ReactFlow>
         {overlay === "insights" && (
           <InsightsPanel
@@ -567,9 +586,9 @@ export default function App() {
             ]}
           />
         )}
-      </ReactFlowProvider>
       </div>
       </div>
     </div>
+    </ReactFlowProvider>
   );
 }

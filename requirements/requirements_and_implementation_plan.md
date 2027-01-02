@@ -220,3 +220,27 @@ Landing card ─► Sample notebook view ──"Watch Paramparai read it"──�
 * Uploading a photo with no local model configured produces guidance + manual entry, and no fabricated people.
 * Extractor/review-to-graph logic is unit-tested (provider normalization, sample provider, Ollama localhost-only + mocked response parsing, unconfigured-provider status, review validation, exclusion, single-parent and two-parent union building, integrity-clean output).
 * Build, lint, and full test suite green. No network calls in the sample/manual paths; Ollama provider refuses non-localhost endpoints.
+
+## Phase 12: UI expert review + professional redesign (branch `phase-12-ui-redesign`)
+
+Diagnosis: `docs/ui-expert-review.md` (heuristic + visual audit, before/after
+screenshots in `demo/before-*.png` / `demo/after-*.png`). Sampath's brief:
+"has everything but not organized intuitively, not professional-looking."
+
+* **FR-48 Design System:** Tokens in `viewer/src/index.css` — warm Indian
+  heritage palette (deep maroon primary, indigo secondary, gold accent, warm
+  paper neutrals), serif display + sans UI type scale, spacing/radius/shadow
+  scales, consistent buttons/chips/badges/inputs/menus/modals, visible focus
+  rings, AA-minded contrast. Vite scaffold CSS/assets deleted. System fonts
+  only — no external network dependencies.
+* **FR-49 App Shell + Landing Hierarchy:** Landing hero with handwritten +
+  sample as primary CTAs, open-file/start-blank secondary, product visual and
+  proof strip. Tree view: top bar (brand, tree title + count, search, Ask,
+  Insights, Add person, Undo, More, Export), collapsible left filter panel,
+  one right inspector system (details/assistant/insights; bottom sheets on
+  mobile), bottom-left zoom, styled minimap, person cards with initials
+  avatar + gotra chip + text badges.
+* **FR-50 Kinship Labels:** Relationship answers always carry a plain label
+  computed from the up/down path (first/second cousins, once/twice removed,
+  great-grandparent, aunt/uncle, in-law variants) before the hop-by-hop path
+  and Tamil term where determinable.

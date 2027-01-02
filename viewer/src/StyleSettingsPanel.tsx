@@ -3,15 +3,15 @@ import type { StyleSettings } from "./graphTypes";
 
 const panelStyle: CSSProperties = {
   position: "absolute",
-  top: 50,
-  left: 10,
+  top: 12,
+  left: 12,
   zIndex: 6,
-  background: "#fff",
-  border: "1px solid #ddd",
-  borderRadius: 6,
+  background: "var(--surface)",
+  border: "1px solid var(--border)",
+  borderRadius: 14,
   padding: 12,
   width: 240,
-  boxShadow: "0 2px 10px rgba(0,0,0,0.15)",
+  boxShadow: "var(--shadow-lg)",
   display: "flex",
   flexDirection: "column",
   gap: 8,
@@ -32,10 +32,8 @@ export function StyleSettingsPanel({
   return (
     <div style={panelStyle}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <strong style={{ fontSize: 13 }}>Canvas style</strong>
-        <button onClick={onClose} style={{ fontSize: 11 }}>
-          ✕
-        </button>
+        <strong style={{ fontFamily: "var(--font-display)", fontSize: 16, color: "var(--maroon-900)" }}>Canvas style</strong>
+        <button className="icon-btn" onClick={onClose} aria-label="Close style settings">×</button>
       </div>
       <label style={fieldLabel}>
         Background color

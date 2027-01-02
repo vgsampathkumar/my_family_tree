@@ -121,7 +121,7 @@ export function GuidedTour({
           maxWidth: "92vw",
         }}
       >
-        <div style={{ fontSize: 12, color: "#1f6f4a", fontWeight: 700, letterSpacing: 0.4 }}>
+        <div style={{ fontSize: 12, color: "#6d1f2c", fontWeight: 700, letterSpacing: 0.4 }}>
           STEP {index + 1} OF {steps.length}
         </div>
         <h3 style={{ margin: "4px 0 6px", fontSize: 17 }}>{step.title}</h3>
@@ -135,7 +135,7 @@ export function GuidedTour({
                   finish();
                   cta.onClick();
                 }}
-                style={{ border: "none", background: "#1f6f4a", color: "#fff", borderRadius: 9, padding: "8px 14px", cursor: "pointer", fontSize: 14 }}
+                style={{ border: "none", background: "#6d1f2c", color: "#fff", borderRadius: 9, padding: "8px 14px", cursor: "pointer", fontSize: 14 }}
               >
                 {cta.label}
               </button>
@@ -157,7 +157,7 @@ export function GuidedTour({
             )}
             <button
               onClick={() => (isLast ? finish() : setIndex(index + 1))}
-              style={{ border: "none", background: "#1f6f4a", color: "#fff", borderRadius: 9, padding: "7px 16px", cursor: "pointer" }}
+              style={{ border: "none", background: "#6d1f2c", color: "#fff", borderRadius: 9, padding: "7px 16px", cursor: "pointer" }}
             >
               {isLast ? "Done" : "Next →"}
             </button>

@@ -1,34 +1,44 @@
+import type { ReactNode } from "react";
 import type { BrandName } from "./branding";
 
 const TAGLINE: Record<BrandName, string> = {
-  Paramparai: "உங்கள் குடும்ப மரம்", // "your family tree" in Tamil
-  Vamsavali: "वंशावली — आपके परिवार का वंश वृक्ष", // Hindi: "your family's lineage tree"
+  Paramparai: "உங்கள் குடும்ப மரம்",
+  Vamsavali: "वंशावली — आपके परिवार का वंश वृक्ष",
 };
+const OTHER: Record<BrandName, BrandName> = { Paramparai: "Vamsavali", Vamsavali: "Paramparai" };
 
-const OTHER: Record<BrandName, BrandName> = {
-  Paramparai: "Vamsavali",
-  Vamsavali: "Paramparai",
-};
-
-export function BrandHeader({ brand, onSetBrand }: { brand: BrandName; onSetBrand: (brand: BrandName) => void }) {
+/** Top bar (Phase 12 shell): brand mark + name, optional tree context and
+ * actions rendered by App. Brand toggle stays one click, quiet. */
+export function BrandHeader({
+  brand,
+  onSetBrand,
+  context,
+  children,
+}: {
+  brand: BrandName;
+  onSetBrand: (brand: BrandName) => void;
+  context?: ReactNode;
+  children?: ReactNode;
+}) {
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "6px 14px",
-        borderBottom: "1px solid #eee",
-        fontSize: 12,
-      }}
-    >
-      <div>
-        <strong style={{ fontSize: 14 }}>{brand}</strong>
-        <span style={{ color: "#777", marginLeft: 8 }}>{TAGLINE[brand]}</span>
+    <header className="topbar">
+      <div className="brand">
+        <span className="brand-mark" aria-hidden="true">❦</span>
+        <span>
+          <span className="brand-name">{brand}</span>
+          <span className="brand-tagline">{TAGLINE[brand]}</span>
+        </span>
+        <button
+          className="brand-toggle"
+          onClick={() => onSetBrand(OTHER[brand])}
+          title="Switch display name"
+          aria-label={`Show as ${OTHER[brand]} instead`}
+        >
+          {OTHER[brand]}
+        </button>
       </div>
-      <button onClick={() => onSetBrand(OTHER[brand])} style={{ fontSize: 11 }} title="Switch display name">
-        Show as "{OTHER[brand]}" instead
-      </button>
-    </div>
+      {context}
+      {children}
+    </header>
   );
 }

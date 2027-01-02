@@ -3,25 +3,21 @@ import type { Gotra, RegionProfile } from "./graphTypes";
 import { GotraCombobox } from "./GotraCombobox";
 
 export function Sidebar({
-  search,
-  onSearch,
+  open,
   gotras,
   activeGotras,
   onToggleGotra,
   onAddGotra,
   regionProfile,
   onSetRegionProfile,
-  matchCount,
 }: {
-  search: string;
-  onSearch: (v: string) => void;
+  open: boolean;
   gotras: Record<string, Gotra>;
   activeGotras: Set<string>;
   onToggleGotra: (id: string) => void;
   onAddGotra: (name: string, tamil: string | undefined, color: string) => void;
   regionProfile?: RegionProfile;
   onSetRegionProfile: (profile?: RegionProfile) => void;
-  matchCount: number;
 }) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
@@ -37,41 +33,26 @@ export function Sidebar({
   }
 
   return (
-    <div
-      style={{
-        width: 220,
-        borderRight: "1px solid #ddd",
-        padding: 12,
-        overflowY: "auto",
-        display: "flex",
-        flexDirection: "column",
-        gap: 12,
-      }}
-    >
-      <div>
-        <label style={{ fontSize: 12, fontWeight: 600 }}>Search</label>
-        <input
-          type="text"
-          placeholder="Name, alias..."
-          value={search}
-          onChange={(e) => onSearch(e.target.value)}
-          style={{ width: "100%", padding: 6, marginTop: 4 }}
-        />
-        {search && <div style={{ fontSize: 12, color: "#666", marginTop: 4 }}>{matchCount} match(es)</div>}
+    <aside className={`sidebar${open ? "" : " closed"}`} aria-label="Tree filters">
+      <div className="sidebar-section">
+        <h3>Explore</h3>
+        <p className="hint" style={{ marginTop: 0 }}>
+          Filter by gothram, or search from the top bar. Click any person to see their family and add relatives.
+        </p>
       </div>
-      <div>
-        <label style={{ fontSize: 12, fontWeight: 600 }}>Region profile</label>
+      <div className="sidebar-section">
+        <label htmlFor="region-profile">Region profile</label>
         <select
+          id="region-profile"
           value={regionProfile ?? "pan-india"}
           onChange={(e) => onSetRegionProfile(e.target.value as RegionProfile)}
-          style={{ width: "100%", padding: 6, marginTop: 4 }}
           aria-label="Region profile"
         >
           <option value="south">South India — gothram</option>
           <option value="north">North India — gotra + surname</option>
           <option value="pan-india">Pan-India</option>
         </select>
-        <div style={{ fontSize: 11, color: "#777", marginTop: 4 }}>
+        <div className="hint">
           {regionProfile === "north"
             ? "Gotra + surname/clan; mother's-gotra (3/4-gotra) checks apply."
             : regionProfile === "south"
@@ -79,19 +60,19 @@ export function Sidebar({
               : "Gotra everywhere; surname and mother's gotra optional."}
         </div>
       </div>
-      <div>
-        <label style={{ fontSize: 12, fontWeight: 600 }}>Gothram / Gotra filter</label>
-        <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 4 }}>
+      <div className="sidebar-section">
+        <h3>Gothram / Gotra</h3>
+        <div className="gotra-filter">
           {Object.entries(gotras).map(([id, g]) => (
-            <label key={id} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer" }}>
+            <label key={id}>
               <input type="checkbox" checked={activeGotras.has(id)} onChange={() => onToggleGotra(id)} />
-              <span style={{ width: 10, height: 10, borderRadius: "50%", background: g.color }} />
+              <span className="gotra-dot" style={{ background: g.color }} />
               {g.name}
             </label>
           ))}
         </div>
         {!adding && (
-          <button style={{ marginTop: 6, fontSize: 12 }} onClick={() => setAdding(true)}>
+          <button className="btn btn-quiet btn-sm" style={{ marginTop: 8 }} onClick={() => setAdding(true)}>
             + Add gothram
           </button>
         )}
@@ -117,6 +98,6 @@ export function Sidebar({
           </div>
         )}
       </div>
-    </div>
+    </aside>
   );
 }

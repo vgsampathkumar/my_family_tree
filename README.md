@@ -29,13 +29,16 @@ See [`requirements/requirements_and_implementation_plan.md`](requirements/requir
 | Phase 6 — Handwritten/multi-format ingestion | *(built as Phase 10)* | See Phase 10 below |
 | Phase 7 — Privacy & sharing, accounts | *(not built — architecture only)* | See requirements doc, Phase 7 |
 | Phase 8 — Chat/voice assistant | *(superseded by Phase 9)* | See requirements doc, Phase 9 |
-| Sample tree, tests & CI | `main` | Synthetic Raghavan sample family, 153 Vitest tests, GitHub Actions CI |
+| Sample tree, tests & CI | `main` | Synthetic Raghavan sample family, 154 Vitest tests, GitHub Actions CI |
 | Phase 9 — Agentic assistant & self-explanatory UX | `phase-9-agentic-assistant-ui` | See [docs/phase-9-agentic-assistant.md](docs/phase-9-agentic-assistant.md) |
 | Phase 10 — Handwritten ingestion, demo video & UI simplification | `phase-10-handwritten-ingestion` | See [docs/phase-10-handwritten-ingestion.md](docs/phase-10-handwritten-ingestion.md) |
 | Phase 11 — North-India coverage, gotra combobox, demo music | `phase-11-north-india-gotra` | See [docs/north-india-gotra-research.md](docs/north-india-gotra-research.md) |
+| Phase 12 — UI expert review & professional redesign | `phase-12-ui-redesign` | See [docs/ui-expert-review.md](docs/ui-expert-review.md); before/after in `demo/` |
 | Dual branding (Paramparai / Vamsavali) | `phase-8-dual-branding` | See [docs/dual-branding.md](docs/dual-branding.md) |
 
 ## Features
+
+- **Professional redesign (Phase 12)** — design system in warm maroon/indigo/gold, hero landing (handwritten + sample first), app shell with top bar/search, collapsible filters, right inspector (bottom sheets on mobile), person cards. Review + before/after screenshots: [docs/ui-expert-review.md](docs/ui-expert-review.md), `demo/before-*.png`, `demo/after-*.png`.
 
 - **📷 Have a handwritten tree?** — a notebook page becomes a living tree: extraction (sample data for the bundled fictional Devanathan page; your own photo via a local/open-weights provider — never uploaded, never faked) → **human review** of every person/relationship with confidence badges and include/exclude → "Build my tree". Low-confidence readings stay flagged `uncertain` until you verify them. See the [78-second demo video](demo/paramparai-demo.mp4).
 - **Try sample tree** — "The Raghavan family of Thanjavur — 4 generations (fictional demo)": 50 invented people across 3 gothrams with cross-gothram marriage bridges, loaded in one click.
@@ -52,7 +55,7 @@ See [`requirements/requirements_and_implementation_plan.md`](requirements/requir
 cd viewer
 npm install
 npm run dev     # local dev server
-npm test        # Vitest suite (153 tests)
+npm test        # Vitest suite (154 tests)
 npm run build   # typecheck + production build
 npm run lint    # oxlint
 ```

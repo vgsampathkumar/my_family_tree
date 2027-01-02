@@ -41,15 +41,15 @@ const primaryBtn: React.CSSProperties = {
   padding: "10px 18px",
   borderRadius: 9,
   border: "none",
-  background: "#1f6f4a",
+  background: "#6d1f2c",
   color: "#fff",
   cursor: "pointer",
 };
 const plainBtn: React.CSSProperties = {
   ...primaryBtn,
   background: "#fff",
-  color: "#1f6f4a",
-  border: "1px solid #1f6f4a",
+  color: "#6d1f2c",
+  border: "1px solid #6d1f2c",
 };
 const smallBtn: React.CSSProperties = {
   fontSize: 13,
@@ -255,7 +255,7 @@ export function HandwrittenIngestion({
               <div
                 key={step}
                 style={{
-                  color: i === readingStep ? "#1f6f4a" : "#888",
+                  color: i === readingStep ? "#6d1f2c" : "#888",
                   fontWeight: i === readingStep ? 600 : 400,
                   lineHeight: 1.7,
                 }}

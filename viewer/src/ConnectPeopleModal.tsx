@@ -1,29 +1,8 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState } from "react";
 import type { FamilyKnowledgeGraph } from "./graphTypes";
 import { searchPeople } from "./peopleSearch";
 
-const modalBackdrop: CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  background: "rgba(0,0,0,0.35)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  zIndex: 20,
-};
 
-const modalBox: CSSProperties = {
-  background: "#fff",
-  borderRadius: 8,
-  padding: 20,
-  width: 420,
-  maxHeight: "80vh",
-  overflowY: "auto",
-  display: "flex",
-  flexDirection: "column",
-  gap: 10,
-  boxShadow: "0 4px 24px rgba(0,0,0,0.25)",
-};
 
 type Mode = "spouse" | "a_parent_of_b" | "b_parent_of_a";
 
@@ -111,8 +90,8 @@ export function ConnectPeopleModal({
   const nameB = personB ? data.people[personB]?.name || personB : "Person B";
 
   return (
-    <div style={modalBackdrop} onClick={onCancel}>
-      <div style={modalBox} onClick={(e) => e.stopPropagation()}>
+    <div className="modal-backdrop" onClick={onCancel}>
+      <div className="modal-box" onClick={(e) => e.stopPropagation()}>
         <h3 style={{ margin: 0 }}>Connect two existing people</h3>
         <PersonPicker data={data} label="Person A" excludeId={personB ?? undefined} selectedId={personA} onSelect={(id) => setPersonA(id || null)} />
         <PersonPicker data={data} label="Person B" excludeId={personA ?? undefined} selectedId={personB} onSelect={(id) => setPersonB(id || null)} />

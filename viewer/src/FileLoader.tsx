@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { FamilyKnowledgeGraph } from "./graphTypes";
 
 // Minimal local shape for the File System Access API (not guaranteed to be
@@ -61,96 +61,113 @@ export function FileLoader({
     }
   }
 
-  const card: React.CSSProperties = {
-    flex: "1 1 220px",
-    maxWidth: 300,
-    border: "1px solid #e3e3e3",
-    borderRadius: 14,
-    padding: "20px 18px",
-    textAlign: "center",
-    background: "#fff",
-    boxShadow: "0 4px 18px rgba(0,0,0,0.06)",
-    display: "flex",
-    flexDirection: "column",
-    gap: 8,
-    alignItems: "center",
-  };
-  const primaryBtn: React.CSSProperties = {
-    fontSize: 15,
-    padding: "9px 16px",
-    borderRadius: 9,
-    border: "none",
-    background: "#1f6f4a",
-    color: "#fff",
-    cursor: "pointer",
-  };
-  const plainBtn: React.CSSProperties = { ...primaryBtn, background: "#fff", color: "#1f6f4a", border: "1px solid #1f6f4a" };
-
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 14, padding: 20, overflowY: "auto" }}>
-      <h2 style={{ margin: 0 }}>Your family, one connected tree</h2>
-      <p style={{ maxWidth: 560, textAlign: "center", color: "#555", margin: 0, lineHeight: 1.55 }}>
-        Explore generations by gothram, see how any two relatives are connected, and grow the tree by
-        clicking people — or by typing and speaking. Nothing is uploaded anywhere; your file stays in your browser.
-      </p>
-      <div style={{ display: "flex", gap: 14, flexWrap: "wrap", justifyContent: "center", width: "100%" }}>
-        <div style={card}>
-          <div style={{ fontSize: 28 }} aria-hidden>🌳</div>
-          <strong>See it in action</strong>
-          <span style={{ color: "#555", fontSize: 14, lineHeight: 1.5 }}>
-            Meet the Raghavans of Thanjavur — a fictional family, 50 people, 4 generations, three gothrams. Click anyone, ask how people are related, try adding relatives.
-          </span>
-          <button style={primaryBtn} onClick={onSample}>Try sample tree</button>
-        </div>
-        <div style={card}>
-          <div style={{ fontSize: 28 }} aria-hidden>📂</div>
-          <strong>Open your family file</strong>
-          <span style={{ color: "#555", fontSize: 14, lineHeight: 1.5 }}>
-            Load your family-knowledge-graph JSON. Edits save back to the same file in supported browsers.
-          </span>
-          {supportsFileSystemAccess ? (
-            <button style={plainBtn} onClick={handleOpenWithFileSystemAccess}>Open family graph JSON…</button>
-          ) : (
-            <input
-              ref={inputRef}
-              type="file"
-              accept="application/json"
-              aria-label="Open family graph JSON"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFile(file);
-              }}
-            />
-          )}
-        </div>
-        <div style={card}>
-          <div style={{ fontSize: 28 }} aria-hidden>📷</div>
-          <strong>Have a handwritten tree?</strong>
-          <span style={{ color: "#555", fontSize: 14, lineHeight: 1.5 }}>
-            Watch Paramparai read a notebook page — Tamil and English names, hand-drawn lines —
-            check what it found, and see it become an interactive tree. Photos are read on your
-            device only, never uploaded.
-          </span>
-          <button style={plainBtn} onClick={onHandwritten}>📷 Have a handwritten tree?</button>
-          <a
-            href="https://github.com/vgsampathkumar/my_family_tree/blob/main/demo/paramparai-demo.mp4"
-            target="_blank"
-            rel="noreferrer"
-            style={{ fontSize: 13, color: "#7a4a1e" }}
-          >
-            ▶ Watch the 78-second demo video
-          </a>
-        </div>
-        <div style={card}>
-          <div style={{ fontSize: 28 }} aria-hidden>✏️</div>
-          <strong>Start from scratch</strong>
-          <span style={{ color: "#555", fontSize: 14, lineHeight: 1.5 }}>
-            Begin with one person and add spouse, children, and parents step by step — no file needed.
-          </span>
-          <button style={plainBtn} onClick={onNew}>Start a new blank tree</button>
-        </div>
+    <main className="landing">
+      <div className="landing-inner">
+        <section className="hero">
+          <div>
+            <span className="eyebrow">Gothram-aware · Private by design</span>
+            <h1>Your family, <em>one connected tree</em></h1>
+            <p className="hero-lede">
+              From a grandfather's handwritten notebook to a living tree you can ask questions of —
+              explore generations by gothram, see how any two relatives are connected, and grow the
+              tree by clicking people, typing, or speaking.
+            </p>
+            <div className="hero-ctas">
+              <button className="btn btn-primary btn-lg" onClick={onHandwritten}>
+                <span aria-hidden="true">✎</span> Have a handwritten tree?
+              </button>
+              <button className="btn btn-indigo btn-lg" onClick={onSample}>
+                Try sample tree
+              </button>
+            </div>
+            <div className="hero-secondary">
+              {supportsFileSystemAccess ? (
+                <button onClick={handleOpenWithFileSystemAccess}>Open your family file…</button>
+              ) : (
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14 }}>
+                  Open your family file
+                  <input
+                    ref={inputRef}
+                    type="file"
+                    accept="application/json"
+                    aria-label="Open family graph JSON"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleFile(file);
+                    }}
+                  />
+                </label>
+              )}
+              <button onClick={onNew}>Start from scratch</button>
+              <a
+                href="https://github.com/vgsampathkumar/my_family_tree/blob/main/demo/paramparai-demo.mp4"
+                target="_blank"
+                rel="noreferrer"
+                style={{ fontWeight: 600, fontSize: 14 }}
+              >
+                ▶ Watch the 78-second demo
+              </a>
+            </div>
+            <p className="trust-line">
+              <span className="dot" aria-hidden="true">◆</span>
+              Nothing is uploaded anywhere — your file and photos stay in your browser.
+            </p>
+            {error && <p className="error-banner" role="alert">{error}</p>}
+          </div>
+
+          <div className="hero-visual" aria-hidden="true">
+            <div className="notebook-mini">
+              K. Devanathan (1932–2015) + Mangalam<br />
+              ├─ Rajaraman · Revathi · Selvam (?)<br />
+              └─ Bharadwaja gotram — check with athai
+            </div>
+            <div className="mini-tree">
+              <div className="mini-row">
+                <span className="mini-person" style={{ ["--c" as string]: "#6d1f2c" }}>K. Devanathan<small>Bharadwaja</small></span>
+                <span className="mini-person" style={{ ["--c" as string]: "#322c6e" }}>Mangalam<small>Kashyapa</small></span>
+              </div>
+              <span className="mini-link" />
+              <div className="mini-row">
+                <span className="mini-person" style={{ ["--c" as string]: "#6d1f2c" }}>Rajaraman</span>
+                <span className="mini-person" style={{ ["--c" as string]: "#6d1f2c" }}>Revathi</span>
+                <span className="mini-person" style={{ ["--c" as string]: "#a97b1c" }}>Selvam <span className="badge badge-warn">check</span></span>
+              </div>
+              <span className="mini-link" />
+              <div className="mini-row">
+                <span className="mini-person" style={{ ["--c" as string]: "#322c6e" }}>Karthikeyan</span>
+                <span className="mini-person" style={{ ["--c" as string]: "#322c6e" }}>Deepak</span>
+              </div>
+            </div>
+            <div className="hero-answer">
+              “How is Karthikeyan related to K. Devanathan?”<br />
+              <strong>His grandson — in Tamil, Devanathan is Karthikeyan's Thatha.</strong>
+            </div>
+          </div>
+        </section>
+
+        <section className="proof-strip" aria-label="What makes it different">
+          <article className="proof-card">
+            <span className="proof-icon" aria-hidden="true">✎</span>
+            <h3>Notebook to tree</h3>
+            <p>Watch a handwritten page — Tamil and English names, hand-drawn lines — being read, checked by you name by name, and built into an interactive tree.</p>
+          </article>
+          <article className="proof-card">
+            <span className="proof-icon" aria-hidden="true">❦</span>
+            <h3>Gothram, understood</h3>
+            <p>Cross-gothram marriage bridges, mother's-gotra checks for North India, and discoveries first: “7 marriages bridge different gothrams.”</p>
+          </article>
+          <article className="proof-card">
+            <span className="proof-icon" aria-hidden="true">?</span>
+            <h3>Ask in plain words</h3>
+            <p>“How is Aadhya related to Rajan?” — answered with the full path, the plain label, and the Tamil kinship term: <em>Thatha</em>. Type it or say it.</p>
+          </article>
+        </section>
+
+        <p className="landing-foot">
+          Sample families are fictional. Your real tree never leaves your device.
+        </p>
       </div>
-      {error && <p style={{ color: "#c0392b" }}>{error}</p>}
-    </div>
+    </main>
   );
 }
