@@ -6,7 +6,7 @@
 
 ---
 
-Paste this into Claude Code in `C:\sampath\claude\knowledge_graph`:
+Paste this into Claude Code in `C:\sampath\family_tree`:
 
 ```
 Read PROGRESS.md first for context. Two jobs, in order:

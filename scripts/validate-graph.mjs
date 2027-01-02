@@ -132,6 +132,19 @@ for (const [id, p] of Object.entries(people)) {
   }
 }
 
+// 4b. Phase 11 optional fields: regionProfile + surname/clan/motherGotra.
+// All optional for backward compatibility; only type/enum sanity is checked.
+if (data.regionProfile && !["south", "north", "pan-india"].includes(data.regionProfile)) {
+  warnings.push(`regionProfile "${data.regionProfile}" is not south|north|pan-india`);
+}
+for (const [id, p] of Object.entries(people)) {
+  for (const field of ["surname", "clan", "motherGotra"]) {
+    if (p[field] !== undefined && typeof p[field] !== "string") {
+      warnings.push(`people["${id}"].${field} should be a string`);
+    }
+  }
+}
+
 // 5. Tree roots must exist
 trees.forEach((t) => {
   (t.roots || []).forEach((r) => {

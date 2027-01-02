@@ -187,6 +187,17 @@ Many families' trees exist only as a handwritten notebook page — names in Tami
 * **FR-43 Provenance & Uncertainty in the Built Tree:** People created from ingestion carry a note recording that they came from a handwritten-photo extraction reviewed by the user; low-confidence extractions (< 0.80) are marked `uncertain` in the graph so the existing badge/insight machinery keeps flagging them until verified. Gothram names read from the page become gotra records; cross-gothram unions are tagged as bridges exactly as hand-built ones are.
 * **FR-44 Review-to-Graph Correctness:** The review→graph conversion is a pure, unit-tested function: excluded people/relationships vanish cleanly (no dangling edges/unions), a child of two spouses attaches to that couple's union, a child with one recorded parent gets a single-parent union (never implying the other spouse is a parent), duplicate spouse pairs collapse to one union, and the result passes the graph integrity check.
 
+## Phase 11: North-India coverage, gotra combobox, demo music (branch `phase-11-north-india-gotra`)
+
+Research: `docs/north-india-gotra-research.md`. Headline: gotra exogamy is
+pan-Indian and strongest in North India (incl. the 3/4-gotra rule avoiding
+the mother's gotra); surname ≠ gotra. Naming: Paramparai (Tamil) +
+Vamsavali/वंशावली (pan-India) with Hindi tagline "आपके परिवार का वंश वृक्ष".
+
+* **FR-45 Region Profile + Surname/Mother's Gotra:** Optional graph-level `regionProfile` (`south` gothram-led | `north` gotra+surname | `pan-india`) with sidebar selector, and optional person fields `surname`, `clan`, `motherGotra`. Schema stays `family-knowledge-graph/2`; old files load unchanged; validator accepts the new fields. Insights add a mother's-gotra marriage check (3/4-gotra rule, review) and a same-surname/different-gotra note (info: surname is not gotra).
+* **FR-46 Searchable Gotra Combobox:** Everywhere a gotra/gothram is edited (add person, details panel, handwritten review, sidebar add-gothram) the picker is type-to-filter over a ~70-entry catalogue (Saptarishi + Agastya roots, common gotras, Agarwal and Jat/Punjabi community gotras labelled by group) plus gotras already in the tree. Spelling variants normalise to canonical names (Bharadwaj → Bharadwaja); custom entries are always allowed and create the gotra record on save.
+* **FR-47 Demo Video Music:** The demo video carries light Indian instrumental music symbolising a big family — tanpura drone, veena-style plucked Mohanam phrases, manjira shimmer — 100% originally synthesised (`scripts/generate-demo-music.py`, no samples, royalty-free by construction), mixed under the captions with fades, file < 3 MB.
+
 ### Architecture
 
 ```

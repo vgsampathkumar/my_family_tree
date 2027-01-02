@@ -23,6 +23,13 @@ export interface Person {
   lastName?: string;
   gender?: string;
   gotra?: string;
+  // North-India coverage (Phase 11): surname/clan is NOT the gotra — same
+  // surname can span gotras and vice versa — so it is its own optional
+  // field. motherGotra (display name) enables the 3/4-gotra-rule check
+  // common in North Indian traditions. All optional; old files unaffected.
+  surname?: string;
+  clan?: string;
+  motherGotra?: string;
   tree?: string;
   family?: string | null;
   uncertain?: boolean;
@@ -77,6 +84,11 @@ export interface NewPersonInput {
   lastName?: string;
   gender?: string;
   gotra?: string;
+  /** Gotra display name from the combobox; reducer ensures a gotra record. */
+  gotraName?: string;
+  surname?: string;
+  clan?: string;
+  motherGotra?: string;
   uncertain?: boolean;
   deceased?: boolean;
   aka?: string;
@@ -109,9 +121,13 @@ export interface StyleSettings {
   edgeArrow?: "none" | "arrow" | "arrowclosed";
 }
 
+export type RegionProfile = "south" | "north" | "pan-india";
+
 export interface FamilyKnowledgeGraph {
   schema: string;
   title?: string;
+  /** Optional regional conventions profile (Phase 11). Absent = pan-india. */
+  regionProfile?: RegionProfile;
   gotras: Record<string, Gotra>;
   trees: Tree[];
   people: Record<string, Person>;

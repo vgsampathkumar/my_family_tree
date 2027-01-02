@@ -375,6 +375,8 @@ export default function App() {
         activeGotras={activeGotras}
         onToggleGotra={toggleGotra}
         onAddGotra={(name, tamil, color) => dispatch({ type: "ADD_GOTRA", name, tamil, color })}
+        regionProfile={data.regionProfile}
+        onSetRegionProfile={(regionProfile) => dispatch({ type: "SET_REGION_PROFILE", regionProfile })}
         matchCount={matchingIds?.size ?? 0}
       />
       <div style={{ position: "relative", flex: 1 }}>
@@ -542,6 +544,7 @@ export default function App() {
             onClose={() => setSelection(null)}
             onSelectPerson={(id) => setSelection({ kind: "person", id })}
             onUpdatePerson={(id, patch) => dispatch({ type: "UPDATE_PERSON", id, patch })}
+            onSetPersonGotra={(id, gotraName) => dispatch({ type: "SET_PERSON_GOTRA", personId: id, gotraName })}
             onUpdateUnion={(id, patch) => dispatch({ type: "UPDATE_UNION", id, patch })}
             onUpdateEdge={(match, patch) => dispatch({ type: "UPDATE_EDGE", match, patch })}
             onAddSpouse={(personId, newPerson) => dispatch({ type: "ADD_SPOUSE", personId, newPerson })}

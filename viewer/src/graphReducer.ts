@@ -1,4 +1,5 @@
-import type { FamilyKnowledgeGraph, Person, Union, Gotra, Edge, CrossFamilyMarriage, NewPersonInput, LayoutMode, StyleSettings } from "./graphTypes";
+import type { FamilyKnowledgeGraph, Person, Union, Gotra, Edge, CrossFamilyMarriage, NewPersonInput, LayoutMode, StyleSettings, RegionProfile } from "./graphTypes";
+import { normalizeGotraName, sameGotra } from "./gotraCatalog";
 
 export function createBlankGraph(): FamilyKnowledgeGraph {
   return {
@@ -49,10 +50,38 @@ function slugify(name: string): string {
     .replace(/^_+|_+$/g, "") || "gotra";
 }
 
-export function addPerson(data: FamilyKnowledgeGraph, person: NewPersonInput, id?: string): FamilyKnowledgeGraph {
+const GOTRA_COLORS = ["#2a78d6", "#c0392b", "#1f6f4a", "#b8860b", "#7d3c98", "#117a8b", "#d35400", "#555555"];
+
+/** Find or create the gotra record for a display name (alias-aware). */
+export function ensureGotra(data: FamilyKnowledgeGraph, name: string): { data: FamilyKnowledgeGraph; gotraId: string } {
+  const canonical = normalizeGotraName(name);
+  for (const [id, g] of Object.entries(data.gotras)) {
+    if (sameGotra(g.name, canonical)) return { data, gotraId: id };
+  }
   const next = cloneGraph(data);
-  const personId = id ?? nextId(data, "person");
-  next.people[personId] = { ...person, id: personId };
+  let id = slugify(canonical);
+  let suffix = 2;
+  while (next.gotras[id]) id = `${slugify(canonical)}_${suffix++}`;
+  next.gotras[id] = { name: canonical, color: GOTRA_COLORS[Object.keys(next.gotras).length % GOTRA_COLORS.length] };
+  return { data: next, gotraId: id };
+}
+
+/** Resolve NewPersonInput.gotraName into a gotra id, creating the record. */
+function resolvePersonInput(
+  data: FamilyKnowledgeGraph,
+  person: NewPersonInput,
+): { data: FamilyKnowledgeGraph; person: NewPersonInput } {
+  const { gotraName, ...rest } = person;
+  if (rest.gotra || !gotraName?.trim()) return { data, person: rest };
+  const ensured = ensureGotra(data, gotraName);
+  return { data: ensured.data, person: { ...rest, gotra: ensured.gotraId } };
+}
+
+export function addPerson(data: FamilyKnowledgeGraph, person: NewPersonInput, id?: string): FamilyKnowledgeGraph {
+  const resolved = resolvePersonInput(data, person);
+  const next = cloneGraph(resolved.data);
+  const personId = id ?? nextId(resolved.data, "person");
+  next.people[personId] = { ...resolved.person, id: personId };
   return next;
 }
 
@@ -76,11 +105,12 @@ export function addSpouse(
   newPerson: NewPersonInput,
   existingUnionId?: string
 ): FamilyKnowledgeGraph {
-  const next = cloneGraph(data);
-  const newPersonId = nextId(data, "person");
-  next.people[newPersonId] = { ...newPerson, id: newPersonId };
+  const resolved = resolvePersonInput(data, newPerson);
+  const next = cloneGraph(resolved.data);
+  const newPersonId = nextId(resolved.data, "person");
+  next.people[newPersonId] = { ...resolved.person, id: newPersonId };
 
-  const unionId = existingUnionId ?? nextId(data, "union");
+  const unionId = existingUnionId ?? nextId(resolved.data, "union");
   if (existingUnionId && next.unions[existingUnionId]) {
     const union = { ...next.unions[existingUnionId] };
     union.partners = [...(union.partners ?? []), newPersonId];
@@ -97,8 +127,15 @@ export function addChild(data: FamilyKnowledgeGraph, unionId: string, newPerson:
   const next = cloneGraph(data);
   const union = next.unions[unionId];
   if (!union) throw new Error(`Union ${unionId} not found`);
-  const newPersonId = nextId(data, "person");
-  next.people[newPersonId] = { ...newPerson, id: newPersonId };
+  const resolved = resolvePersonInput(next, newPerson);
+  const withGotra = cloneGraph(resolved.data);
+  const newPersonId = nextId(withGotra, "person");
+  withGotra.people[newPersonId] = { ...resolved.person, id: newPersonId };
+  return finishAddChild(withGotra, unionId, newPersonId);
+}
+
+function finishAddChild(next: FamilyKnowledgeGraph, unionId: string, newPersonId: string): FamilyKnowledgeGraph {
+  const union = next.unions[unionId];
   next.unions[unionId] = { ...union, children: [...(union.children ?? []), newPersonId] };
   for (const partnerId of union.partners ?? []) {
     next.edges.push({ from: newPersonId, to: partnerId, type: "child_of", union: unionId });
@@ -116,11 +153,13 @@ export function addParents(
   father: NewPersonInput,
   mother: NewPersonInput
 ): FamilyKnowledgeGraph {
-  let next = cloneGraph(data);
+  const rf = resolvePersonInput(data, father);
+  const rm = resolvePersonInput(rf.data, mother);
+  let next = cloneGraph(rm.data);
   const fatherId = nextId(next, "person");
-  next.people[fatherId] = { ...father, id: fatherId };
+  next.people[fatherId] = { ...rf.person, id: fatherId };
   const motherId = nextId(next, "person"); // next.people now includes fatherId, so this won't collide
-  next.people[motherId] = { ...mother, id: motherId };
+  next.people[motherId] = { ...rm.person, id: motherId };
 
   const unionId = nextId(next, "union");
   next.unions[unionId] = { id: unionId, partners: [fatherId, motherId], children: [personId] };
@@ -281,6 +320,8 @@ export type GraphAction =
   | { type: "UPDATE_UNION"; id: string; patch: Partial<Union> }
   | { type: "DELETE_PERSON"; id: string }
   | { type: "ADD_GOTRA"; name: string; tamil?: string; color: string }
+  | { type: "SET_PERSON_GOTRA"; personId: string; gotraName?: string }
+  | { type: "SET_REGION_PROFILE"; regionProfile?: RegionProfile }
   | { type: "UPDATE_EDGE"; match: EdgeMatch; patch: Partial<Pick<Edge, "relationshipNote" | "adopted">> }
   | { type: "SET_POSITION"; nodeId: string; x: number; y: number }
   | { type: "SET_POSITIONS"; positions: Record<string, { x: number; y: number }> }
@@ -339,6 +380,19 @@ export function graphReducer(data: FamilyKnowledgeGraph | null, action: GraphAct
     case "ADD_GOTRA":
       if (!data) return data;
       return addGotra(data, action.name, action.tamil, action.color);
+    case "SET_PERSON_GOTRA": {
+      if (!data) return data;
+      if (!action.gotraName?.trim()) return updatePerson(data, action.personId, { gotra: undefined });
+      const ensured = ensureGotra(data, action.gotraName);
+      return updatePerson(ensured.data, action.personId, { gotra: ensured.gotraId });
+    }
+    case "SET_REGION_PROFILE": {
+      if (!data) return data;
+      const next = cloneGraph(data);
+      if (action.regionProfile) next.regionProfile = action.regionProfile;
+      else delete next.regionProfile;
+      return next;
+    }
     case "UPDATE_EDGE":
       if (!data) return data;
       return updateEdge(data, action.match, action.patch);

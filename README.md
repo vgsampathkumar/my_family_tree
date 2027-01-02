@@ -12,7 +12,7 @@ Traditional Western genealogy tools don't model **Gothram inheritance**, **cross
 
 [![Paramparai demo — notebook to living tree](demo/paramparai-demo-poster.jpg)](demo/paramparai-demo.mp4)
 
-**[▶ Watch the 78-second demo](demo/paramparai-demo.mp4)** — a handwritten notebook page is read by Paramparai, checked in human review, built into an interactive tree, and then asked *"How is Karthikeyan related to K. Devanathan?"* → *"…in Tamil, Karthikeyan's Thatha"*, finishing on Insights. Captions are burned in ([SRT sidecar](demo/paramparai-demo.srt)); script/storyboard in [demo/DEMO-SCRIPT.md](demo/DEMO-SCRIPT.md). The video lives in this repo at `demo/paramparai-demo.mp4` (~1.9 MB); once this branch is pushed/merged it is also reachable on GitHub at `https://github.com/vgsampathkumar/my_family_tree/blob/main/demo/paramparai-demo.mp4`.
+**[▶ Watch the 78-second demo](demo/paramparai-demo.mp4)** — a handwritten notebook page is read by Paramparai, checked in human review, built into an interactive tree, and then asked *"How is Karthikeyan related to K. Devanathan?"* → *"…in Tamil, Karthikeyan's Thatha"*, finishing on Insights. Captions are burned in ([SRT sidecar](demo/paramparai-demo.srt)); script/storyboard in [demo/DEMO-SCRIPT.md](demo/DEMO-SCRIPT.md). The video lives in this repo at `demo/paramparai-demo.mp4` (~2.5 MB, with original Indian instrumental music — tanpura drone + veena-style Mohanam phrases, synthesised in-repo by `scripts/generate-demo-music.py`, royalty-free); once this branch is pushed/merged it is also reachable on GitHub at `https://github.com/vgsampathkumar/my_family_tree/blob/main/demo/paramparai-demo.mp4`.
 
 See [`requirements/requirements_and_implementation_plan.md`](requirements/requirements_and_implementation_plan.md) for the full scoped-down plan, and the [`docs/`](docs) folder for a write-up of each phase as it was implemented.
 
@@ -29,9 +29,10 @@ See [`requirements/requirements_and_implementation_plan.md`](requirements/requir
 | Phase 6 — Handwritten/multi-format ingestion | *(built as Phase 10)* | See Phase 10 below |
 | Phase 7 — Privacy & sharing, accounts | *(not built — architecture only)* | See requirements doc, Phase 7 |
 | Phase 8 — Chat/voice assistant | *(superseded by Phase 9)* | See requirements doc, Phase 9 |
-| Sample tree, tests & CI | `main` | Synthetic Raghavan sample family, 146 Vitest tests, GitHub Actions CI |
+| Sample tree, tests & CI | `main` | Synthetic Raghavan sample family, 153 Vitest tests, GitHub Actions CI |
 | Phase 9 — Agentic assistant & self-explanatory UX | `phase-9-agentic-assistant-ui` | See [docs/phase-9-agentic-assistant.md](docs/phase-9-agentic-assistant.md) |
 | Phase 10 — Handwritten ingestion, demo video & UI simplification | `phase-10-handwritten-ingestion` | See [docs/phase-10-handwritten-ingestion.md](docs/phase-10-handwritten-ingestion.md) |
+| Phase 11 — North-India coverage, gotra combobox, demo music | `phase-11-north-india-gotra` | See [docs/north-india-gotra-research.md](docs/north-india-gotra-research.md) |
 | Dual branding (Paramparai / Vamsavali) | `phase-8-dual-branding` | See [docs/dual-branding.md](docs/dual-branding.md) |
 
 ## Features
@@ -40,6 +41,7 @@ See [`requirements/requirements_and_implementation_plan.md`](requirements/requir
 - **Try sample tree** — "The Raghavan family of Thanjavur — 4 generations (fictional demo)": 50 invented people across 3 gothrams with cross-gothram marriage bridges, loaded in one click.
 - **Guided tour** — a skippable 60-second spotlight tour on first sample load: Ask → live relationship answer → Insights → start your own tree.
 - **Assistant chat + voice** — type or speak commands ("add person Ravi", "X married Y", "how is X related to Y?"). Deterministic tool layer (`AGENT_TOOLS`) is the ground truth; an open-weights local LLM (Ollama/WebLLM, zero token cost) plugs into the same tools next — it never invents relationships.
+- **Pan-India gotra handling** — gotra exogamy is strongest in North India, and surname ≠ gotra: optional surname/clan + mother's-gotra fields, South/North/Pan-India region profile, mother's-gotra (3/4-gotra rule) insight, and a searchable gotra combobox (~70 gotras incl. Agarwal/Jat community gotras; type "Bharadwaj", get Bharadwaja; custom entries allowed). Brand: **Paramparai** (Tamil) / **Vamsavali वंशावली** — आपके परिवार का वंश वृक्ष. Research: [docs/north-india-gotra-research.md](docs/north-india-gotra-research.md).
 - **Insights** — discoveries first ("7 marriages bridge different gothrams"), then review items: orphans, unlinked parents/spouses, possible duplicates, gothram mismatches, uncertain nodes — each with a suggested next step.
 - **Tamil kinship terms** — relationship answers include the Tamil term where determinable: "…grandparent — in Tamil, Aadhya's Thatha" (Appa/Amma, Periyappa/Chithappa/Athai, Mama, Anna/Akka, and more).
 - **Undo** for every edit (click, chat, or voice), shareable `#person=<id>` links, PNG/JPEG/PDF/JSON export (under **⬇ Export ▾**; connect/layout/style/help live under **More ▾**, keeping Ask / Insights / Add Person front and centre).
@@ -50,7 +52,7 @@ See [`requirements/requirements_and_implementation_plan.md`](requirements/requir
 cd viewer
 npm install
 npm run dev     # local dev server
-npm test        # Vitest suite (146 tests)
+npm test        # Vitest suite (153 tests)
 npm run build   # typecheck + production build
 npm run lint    # oxlint
 ```

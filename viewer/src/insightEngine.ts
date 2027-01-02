@@ -1,4 +1,5 @@
-import type { FamilyKnowledgeGraph } from "./graphTypes";
+import type { FamilyKnowledgeGraph, Person } from "./graphTypes";
+import { sameGotra } from "./gotraCatalog";
 
 // Deterministic insight engine (Phase 9, Milestone 1).
 //
@@ -18,6 +19,8 @@ export type InsightKind =
   | "possible-duplicate"
   | "gothram-mismatch"
   | "same-gothram-marriage"
+  | "mother-gotra-match"
+  | "surname-gotra-note"
   | "unknown-gothram"
   | "uncertain"
   | "placeholder";
@@ -163,6 +166,12 @@ export function computeInsights(data: FamilyKnowledgeGraph): Insight[] {
 
   const sameGothramCouples: { a: (typeof people)[number]; b: (typeof people)[number]; gotraName: string }[] = [];
   const bridgeCouples: { a: (typeof people)[number]; b: (typeof people)[number] }[] = [];
+  // Phase 11 (North India): surname/clan is not the gotra, and many North
+  // Indian traditions also avoid the mother's gotra (the 3/4-gotra rule).
+  const surnameNoteCouples: { a: Person; b: Person; surname: string }[] = [];
+  const motherGotraCouples: { a: Person; b: Person; gotraName: string }[] = [];
+  const surnameOf = (p: Person) => (p.surname ?? p.clan ?? p.lastName ?? "").trim().toLowerCase();
+  const gotraNameOf = (p: Person) => (p.gotra ? data.gotras[p.gotra]?.name : undefined);
 
   // Single-partner unions with children: one parent is missing.
   for (const u of Object.values(data.unions)) {
@@ -192,6 +201,18 @@ export function computeInsights(data: FamilyKnowledgeGraph): Insight[] {
       }
       if (a?.gotra && b?.gotra && a.gotra !== b.gotra && data.gotras[a.gotra] && data.gotras[b.gotra]) {
         bridgeCouples.push({ a, b });
+        if (surnameOf(a) && surnameOf(a) === surnameOf(b)) {
+          surnameNoteCouples.push({ a, b, surname: a.surname ?? a.clan ?? a.lastName ?? surnameOf(a) });
+        }
+      }
+      if (a && b) {
+        const aGotra = gotraNameOf(a);
+        const bGotra = gotraNameOf(b);
+        if (aGotra && b.motherGotra && sameGotra(aGotra, b.motherGotra)) {
+          motherGotraCouples.push({ a, b, gotraName: aGotra });
+        } else if (bGotra && a.motherGotra && sameGotra(bGotra, a.motherGotra)) {
+          motherGotraCouples.push({ a: b, b: a, gotraName: bGotra });
+        }
       }
     }
 
@@ -274,6 +295,34 @@ export function computeInsights(data: FamilyKnowledgeGraph): Insight[] {
         ". Same-gothram marriages are traditionally uncommon — this may be correct, or a data slip.",
       personIds: sameGothramCouples.flatMap(({ a, b }) => [a.id, b.id]),
       suggestion: "Verify these gothrams with family; correct whichever is wrong.",
+    });
+  }
+
+  if (motherGotraCouples.length > 0) {
+    insights.push({
+      id: "mother-gotra-match:all",
+      kind: "mother-gotra-match",
+      severity: "review",
+      title: `${motherGotraCouples.length} marriage${motherGotraCouples.length === 1 ? "" : "s"} match a spouse's mother's gotra — worth a check`,
+      detail:
+        motherGotraCouples.map(({ a, b, gotraName }) => `${a.name} (${gotraName}) married ${b.name}, whose mother's gotra is also ${gotraName}`).join("; ") +
+        ". Many North Indian traditions avoid the mother's gotra too (the 3/4-gotra rule); South Indian practice usually checks only the father's. This may be correct for your family, or a data slip.",
+      personIds: motherGotraCouples.flatMap(({ a, b }) => [a.id, b.id]),
+      suggestion: "Verify the mother's-gotra entries with family; correct whichever is wrong.",
+    });
+  }
+
+  if (surnameNoteCouples.length > 0) {
+    insights.push({
+      id: "surname-gotra-note:all",
+      kind: "surname-gotra-note",
+      severity: "info",
+      title: "Same surname, different gotra — that's normal",
+      detail:
+        surnameNoteCouples.map(({ a, b, surname }) => `${a.name} & ${b.name} share the surname/clan "${surname}" but are ${gotraNameOf(a)} and ${gotraNameOf(b)}`).join("; ") +
+        ". Surname is not gotra: one surname (Sharma, Gupta…) spans many gotras, so this is not a same-gotra marriage.",
+      personIds: surnameNoteCouples.flatMap(({ a, b }) => [a.id, b.id]),
+      suggestion: "No action needed — recorded so nobody mistakes surname for gotra later.",
     });
   }
 

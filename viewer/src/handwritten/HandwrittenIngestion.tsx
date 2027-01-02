@@ -18,6 +18,7 @@ import {
   type ReviewState,
 } from "./reviewToGraph";
 import { SAMPLE_NOTEBOOK_TITLE } from "./sampleExtraction";
+import { GotraCombobox } from "../GotraCombobox";
 
 // Phase 10 ingestion flow (FR-37..FR-42):
 //   sample notebook view → "Watch Paramparai read it" → review → tree
@@ -468,19 +469,19 @@ export function HandwrittenIngestion({
                         <option value="male">Male</option>
                         <option value="female">Female</option>
                       </select>
-                      <input
+                      <GotraCombobox
                         value={p.gotraName ?? ""}
-                        placeholder="Gothram"
-                        aria-label="Gothram"
-                        onChange={(e) =>
+                        placeholder="Gothram / Gotra"
+                        ariaLabel="Gothram / Gotra"
+                        style={{ width: 150 }}
+                        onChange={(name) =>
                           setReview(
                             updateReviewPerson(review, p.id, {
-                              gotraName: e.target.value || undefined,
+                              gotraName: name || undefined,
                               confirmed: true,
                             }),
                           )
                         }
-                        style={{ width: 120, padding: "4px 7px", borderRadius: 7, border: "1px solid #ccc" }}
                       />
                       {p.deceased && <span>deceased (as written)</span>}
                       {p.sourceText && <span style={{ fontStyle: "italic" }}>“{p.sourceText}”</span>}
