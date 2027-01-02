@@ -99,6 +99,7 @@ Full write-up: `docs/phase-10-handwritten-ingestion.md`. Requirements FR-37…FR
 - 2027-01-01: Phase 10 step 1 — handwritten family-tree photo ingestion with human review (FR-37…FR-44, `0264a75`); 139 tests green.
 - 2027-01-01: Phase 10 step 2 — 78s demo video `demo/paramparai-demo.mp4` (notebook → review → tree → Thatha → insights, `ec66c3e`); README demo section.
 - 2027-01-01: Phase 11 — North-India research/naming, region profile + surname/motherGotra, gotra combobox, demo-video music; 153 tests green; merged to main + pushed.
+- 2027-01-01: Demo music remix — Sampath heard no music (v1 mean −21 dB, sparse phrases); v2 continuous hook + pulse, mean −15.0 dB / max −2.4 dB verified by ffprobe/volumedetect/loudnorm.
 - 2027-01-01: Phase 10 step 3 + finalize — UI simplification (primary Ask/Insights/Add Person, More/Export overflow menus, panel-overlap fix), docs/phase-10-handwritten-ingestion.md, README/PROGRESS current, 146 tests green; merged to `main`, pushed main + phase-10 branch via deploy key; Vercel auto-deploy expected.
 
 ## Phase 11 — North-India coverage, gotra combobox, demo music (branch `phase-11-north-india-gotra`)
@@ -107,5 +108,5 @@ Sampath's 3 observations 2027-01-01. Research + naming: `docs/north-india-gotra-
 
 - Optional `regionProfile` (south|north|pan-india, sidebar selector) + person `surname`/`clan`/`motherGotra`; schema unchanged, validator accepts. Insights: mother's-gotra match (review), same-surname/different-gotra note (info).
 - `gotraCatalog.ts` (~70 entries: Saptarishi+Agastya roots, common, Agarwal/Jat community labelled) + `GotraCombobox.tsx` type-to-filter with alias normalisation (Bharadwaj→Bharadwaja) and custom entry; wired into add-person, details, handwritten review, sidebar add-gothram. Reducer `ensureGotra`/`SET_PERSON_GOTRA`/`SET_REGION_PROFILE`.
-- Demo video music: original synthesis (`scripts/generate-demo-music.py` — tanpura drone, Karplus-Strong veena Mohanam phrases, manjira), muxed under captions, 2.5 MB total, mean −21 dB. No copyrighted track.
+- Demo video music: original synthesis (`scripts/generate-demo-music.py`), muxed under captions. V1 mean −21 dB was inaudible on Sampath's iPhone; remixed 2027-01-01 as continuous catchy Hamsadhwani/Mohanam hook + tanpura drone + mridangam-like pulse + manjira, mean −15.0 dB, max −2.4 dB, −12.3 LUFS, AAC-LC stereo 48kHz, faststart, 2.8 MB. No copyrighted track.
 - 153 tests green (7 new), build/lint clean.
