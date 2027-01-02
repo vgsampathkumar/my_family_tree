@@ -11,7 +11,7 @@ _Last updated: 2027-01-01. Maintained by Sundu (orchestrator). Update this file 
 ## Current state (verified 2027-01-01)
 
 - Repo: github.com/vgsampathkumar/my_family_tree (public). Stack: Vite + React 19 + TypeScript, React Flow (@xyflow/react 13), ELK.js, html-to-image, jsPDF. No backend, $0/month.
-- **Done & merged:** Phase 0 data reconciliation + validator; Phase 1 viewer MVP; Phase 2 PNG/PDF export; Phase 3 interactive builder; Phase 4 richer schema/canvas editing/JPEG; Phase 5 canvas power-tools, relationship finder, onboarding; dual branding Paramparai/Vamsavali; Phase 9 agentic assistant & self-explanatory UX (FR-23…FR-36, M1 + new-user experience); Phase 10 handwritten ingestion + demo video + UI simplification (FR-37…FR-44). Requirements FR-1…FR-19, FR-22…FR-44 implemented (FR-20/21 superseded/deferred, see below).
+- **Done & merged:** Phase 0 data reconciliation + validator; Phase 1 viewer MVP; Phase 2 PNG/PDF export; Phase 3 interactive builder; Phase 4 richer schema/canvas editing/JPEG; Phase 5 canvas power-tools, relationship finder, onboarding; dual branding Paramparai/Vamsavali; Phase 9 agentic assistant & self-explanatory UX (FR-23…FR-36, M1 + new-user experience); Phase 10 handwritten ingestion + demo video + UI simplification (FR-37…FR-44); Phase 11 North-India coverage + gotra combobox + demo music (FR-45…FR-47). Requirements FR-1…FR-19, FR-22…FR-47 implemented (FR-20/21 superseded/deferred, see below).
 - **Not built:** Phase 7 privacy/sharing/accounts (FR-21). Phase 6 handwritten ingestion was built backend-free as Phase 10 (local/open-weights providers + human review); Phase 8 chat/voice was superseded by Phase 9. Remaining LLM work (Phase 9 M2 Ollama/WebLLM adapter, real Tesseract/vision extractor) is local-model plumbing, no paid API.
 - **Build verified 2027-01-01:** `npm install` clean (79 packages); `npm run build` (tsc + vite) succeeds in ~2s. Dev server serves HTTP 200.
   - Bundle: main chunk 2,410 kB minified / 759 kB gzip (ELK + jsPDF + html2canvas dominate); total dist 2.8 MB. Vite warns chunk >500 kB — code-splitting opportunity, not a blocker.
@@ -98,4 +98,14 @@ Full write-up: `docs/phase-10-handwritten-ingestion.md`. Requirements FR-37…FR
 - 2027-01-01: Documentation completed (README live URL/features/tests, docs/phase-9-agentic-assistant.md), Phase 9 merged to `main`, pushed to GitHub via deploy key; Vercel auto-deploy triggered. Next: verify live site, M2 LLM adapter, README screenshots.
 - 2027-01-01: Phase 10 step 1 — handwritten family-tree photo ingestion with human review (FR-37…FR-44, `0264a75`); 139 tests green.
 - 2027-01-01: Phase 10 step 2 — 78s demo video `demo/paramparai-demo.mp4` (notebook → review → tree → Thatha → insights, `ec66c3e`); README demo section.
+- 2027-01-01: Phase 11 — North-India research/naming, region profile + surname/motherGotra, gotra combobox, demo-video music; 153 tests green; merged to main + pushed.
 - 2027-01-01: Phase 10 step 3 + finalize — UI simplification (primary Ask/Insights/Add Person, More/Export overflow menus, panel-overlap fix), docs/phase-10-handwritten-ingestion.md, README/PROGRESS current, 146 tests green; merged to `main`, pushed main + phase-10 branch via deploy key; Vercel auto-deploy expected.
+
+## Phase 11 — North-India coverage, gotra combobox, demo music (branch `phase-11-north-india-gotra`)
+
+Sampath's 3 observations 2027-01-01. Research + naming: `docs/north-india-gotra-research.md` — gotra exogamy strongest in North India (3/4-gotra rule), surname ≠ gotra; recommendation: Paramparai (Tamil) + Vamsavali/वंशावली pan-India with Hindi tagline "आपके परिवार का वंश वृक्ष" (VanshVriksh as descriptor, not brand).
+
+- Optional `regionProfile` (south|north|pan-india, sidebar selector) + person `surname`/`clan`/`motherGotra`; schema unchanged, validator accepts. Insights: mother's-gotra match (review), same-surname/different-gotra note (info).
+- `gotraCatalog.ts` (~70 entries: Saptarishi+Agastya roots, common, Agarwal/Jat community labelled) + `GotraCombobox.tsx` type-to-filter with alias normalisation (Bharadwaj→Bharadwaja) and custom entry; wired into add-person, details, handwritten review, sidebar add-gothram. Reducer `ensureGotra`/`SET_PERSON_GOTRA`/`SET_REGION_PROFILE`.
+- Demo video music: original synthesis (`scripts/generate-demo-music.py` — tanpura drone, Karplus-Strong veena Mohanam phrases, manjira), muxed under captions, 2.5 MB total, mean −21 dB. No copyrighted track.
+- 153 tests green (7 new), build/lint clean.

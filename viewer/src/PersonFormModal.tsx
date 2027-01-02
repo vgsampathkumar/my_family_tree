@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import type { Gotra, NewPersonInput } from "./graphTypes";
+import { GotraCombobox } from "./GotraCombobox";
 
 const modalBackdrop: CSSProperties = {
   position: "fixed",
@@ -44,7 +45,9 @@ export function PersonFormModal({
   const [nameTouched, setNameTouched] = useState(false);
   const [aka, setAka] = useState("");
   const [gender, setGender] = useState("");
-  const [gotra, setGotra] = useState("");
+  const [gotraName, setGotraName] = useState("");
+  const [surname, setSurname] = useState("");
+  const [motherGotra, setMotherGotra] = useState("");
   const [uncertain, setUncertain] = useState(false);
   const [deceased, setDeceased] = useState(false);
   const [dob, setDob] = useState("");
@@ -57,7 +60,7 @@ export function PersonFormModal({
   const [numberOfSons, setNumberOfSons] = useState("");
   const [numberOfDaughters, setNumberOfDaughters] = useState("");
 
-  const canSubmit = firstName.trim() && gotra;
+  const canSubmit = firstName.trim() && gotraName.trim();
 
   function handleFirstOrLastChange(nextFirst: string, nextLast: string) {
     setFirstName(nextFirst);
@@ -81,7 +84,9 @@ export function PersonFormModal({
       ...(lastName.trim() ? { lastName: lastName.trim() } : {}),
       ...(aka.trim() ? { aka: aka.trim() } : {}),
       ...(gender ? { gender } : {}),
-      gotra,
+      gotraName: gotraName.trim(),
+      ...(surname.trim() ? { surname: surname.trim() } : {}),
+      ...(motherGotra.trim() ? { motherGotra: motherGotra.trim() } : {}),
       ...(uncertain ? { uncertain: true } : {}),
       ...(deceased ? { deceased: true } : {}),
       ...(dob.trim() ? { dob: dob.trim() } : {}),
@@ -135,15 +140,20 @@ export function PersonFormModal({
               <input type="text" value={aka} onChange={(e) => setAka(e.target.value)} style={fieldInput} />
             </label>
             <label style={fieldLabel}>
-              Gothram <span style={{ color: "#c0392b" }}>*</span>
-              <select value={gotra} onChange={(e) => setGotra(e.target.value)} style={fieldInput}>
-                <option value="">— select —</option>
-                {Object.entries(gotras).map(([id, g]) => (
-                  <option key={id} value={id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
+              Gothram / Gotra <span style={{ color: "#c0392b" }}>*</span>
+              <GotraCombobox
+                value={gotraName}
+                onChange={setGotraName}
+                existingNames={Object.values(gotras).map((g) => g.name)}
+              />
+            </label>
+            <label style={fieldLabel}>
+              Surname / clan <span style={{ fontWeight: 400, color: "#777" }}>(optional — surname is not gotra)</span>
+              <input type="text" placeholder="e.g. Sharma, Gupta, Bansal" value={surname} onChange={(e) => setSurname(e.target.value)} style={fieldInput} />
+            </label>
+            <label style={fieldLabel}>
+              Mother's gotra <span style={{ fontWeight: 400, color: "#777" }}>(optional — North Indian 3/4-gotra check)</span>
+              <GotraCombobox value={motherGotra} onChange={setMotherGotra} existingNames={Object.values(gotras).map((g) => g.name)} placeholder="Mother's gotra (optional)" ariaLabel="Mother's gotra" />
             </label>
             <label style={fieldLabel}>
               Gender

@@ -3,6 +3,7 @@ import type { FamilyKnowledgeGraph, Person, Union, Gotra, NewPersonInput, Edge }
 import { hasParents, type EdgeMatch } from "./graphReducer";
 import { PersonFormModal } from "./PersonFormModal";
 import { LinkPersonModal, type LinkRelation } from "./LinkPersonModal";
+import { GotraCombobox } from "./GotraCombobox";
 
 type Selection =
   | { kind: "person"; data: Person }
@@ -17,6 +18,9 @@ const MODELED_PERSON_KEYS = new Set([
   "lastName",
   "gender",
   "gotra",
+  "surname",
+  "clan",
+  "motherGotra",
   "tree",
   "family",
   "uncertain",
@@ -45,6 +49,7 @@ export function DetailsPanel({
   onClose,
   onSelectPerson,
   onUpdatePerson,
+  onSetPersonGotra,
   onUpdateUnion,
   onUpdateEdge,
   onAddSpouse,
@@ -59,6 +64,7 @@ export function DetailsPanel({
   onClose: () => void;
   onSelectPerson: (id: string) => void;
   onUpdatePerson: (id: string, patch: Partial<Person>) => void;
+  onSetPersonGotra: (id: string, gotraName?: string) => void;
   onUpdateUnion: (id: string, patch: Partial<Union>) => void;
   onUpdateEdge: (match: EdgeMatch, patch: Partial<Pick<Edge, "relationshipNote" | "adopted">>) => void;
   onAddSpouse: (personId: string, newPerson: NewPersonInput) => void;
@@ -215,19 +221,38 @@ export function DetailsPanel({
             />
           </label>
           <label style={fieldLabel}>
-            Gothram {!person.gotra && <span style={{ color: "#b8860b", fontWeight: 400 }}>(⚠ missing)</span>}
-            <select
-              defaultValue={person.gotra ?? ""}
-              onChange={(e) => onUpdatePerson(person.id, { gotra: e.target.value || undefined })}
+            Gothram / Gotra {!person.gotra && <span style={{ color: "#b8860b", fontWeight: 400 }}>(⚠ missing)</span>}
+            <GotraCombobox
+              key={person.id + (person.gotra ?? "")}
+              value={gotra?.name ?? ""}
+              existingNames={Object.values(data.gotras).map((g) => g.name)}
+              onChange={(name) => {
+                if (name.trim() && name !== gotra?.name) onSetPersonGotra(person.id, name);
+              }}
+            />
+          </label>
+          <label style={fieldLabel}>
+            Surname / clan
+            <input
+              type="text"
+              defaultValue={person.surname ?? person.clan ?? ""}
+              placeholder="Surname is not gotra"
+              onBlur={(e) => onUpdatePerson(person.id, { surname: e.target.value.trim() || undefined })}
               style={fieldInput}
-            >
-              <option value="">— none —</option>
-              {Object.entries(data.gotras).map(([id, g]) => (
-                <option key={id} value={id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
+            />
+          </label>
+          <label style={fieldLabel}>
+            Mother's gotra
+            <GotraCombobox
+              key={person.id + (person.motherGotra ?? "")}
+              value={person.motherGotra ?? ""}
+              existingNames={Object.values(data.gotras).map((g) => g.name)}
+              placeholder="Mother's gotra (optional)"
+              ariaLabel="Mother's gotra"
+              onChange={(name) => {
+                if (name !== (person.motherGotra ?? "")) onUpdatePerson(person.id, { motherGotra: name.trim() || undefined });
+              }}
+            />
           </label>
           {gotra?.tamil && <div style={{ fontSize: 12, color: "#666" }}>{gotra.tamil}</div>}
           <label style={fieldLabel}>

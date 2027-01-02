@@ -2,7 +2,7 @@ import type { BrandName } from "./branding";
 
 const TAGLINE: Record<BrandName, string> = {
   Paramparai: "உங்கள் குடும்ப மரம்", // "your family tree" in Tamil
-  Vamsavali: "Your family's genealogical record",
+  Vamsavali: "वंशावली — आपके परिवार का वंश वृक्ष", // Hindi: "your family's lineage tree"
 };
 
 const OTHER: Record<BrandName, BrandName> = {

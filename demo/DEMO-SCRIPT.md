@@ -1,6 +1,6 @@
 # Paramparai demo video — script & storyboard
 
-**File:** `demo/paramparai-demo.mp4` — 77.5s, 1280×720, H.264/AAC, ~1.9 MB.
+**File:** `demo/paramparai-demo.mp4` — 77.5s, 1280×720, H.264/AAC, ~2.5 MB.
 Captions are burned in; `demo/paramparai-demo.srt` is the same text as a sidecar.
 Poster frame: `demo/paramparai-demo-poster.jpg`.
 
@@ -8,8 +8,13 @@ Poster frame: `demo/paramparai-demo-poster.jpg`.
 driven headless (Chromium via playwright-core, `recordVideo` at 1280×720) through the
 real UI — no mock-ups. A caption bar and cursor ring were injected into the page so
 they are part of the recording. The raw WebM was trimmed (1.5s of page load) and
-encoded with ffmpeg (libx264 CRF 23, faststart) plus a very soft generated ambient
-pad. No TTS narration: no local speech engine was available in the build environment
+encoded with ffmpeg (libx264 CRF 23, faststart). Background music (added
+Phase 11): light Indian instrumental symbolising a big family — tanpura
+Sa–Pa–Sa drone, veena-style plucked phrases in Raga Mohanam/Bhupali with a
+soft answering echo, manjira shimmer — 100% originally synthesised by
+`scripts/generate-demo-music.py` (no samples, no copyrighted track,
+royalty-free by construction), mixed under the captions at background
+level (mean ≈ −21 dB) with 2.5s fade-in / 4s fade-out. No TTS narration: no local speech engine was available in the build environment
 (espeak/piper absent, edge-tts endpoint unreachable), so the video is captioned —
 the caption lines below double as the narration script if a voiceover is recorded later.
 

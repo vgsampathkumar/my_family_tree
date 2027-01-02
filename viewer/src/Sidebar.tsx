@@ -1,5 +1,6 @@
 import { useState } from "react";
-import type { Gotra } from "./graphTypes";
+import type { Gotra, RegionProfile } from "./graphTypes";
+import { GotraCombobox } from "./GotraCombobox";
 
 export function Sidebar({
   search,
@@ -8,6 +9,8 @@ export function Sidebar({
   activeGotras,
   onToggleGotra,
   onAddGotra,
+  regionProfile,
+  onSetRegionProfile,
   matchCount,
 }: {
   search: string;
@@ -16,6 +19,8 @@ export function Sidebar({
   activeGotras: Set<string>;
   onToggleGotra: (id: string) => void;
   onAddGotra: (name: string, tamil: string | undefined, color: string) => void;
+  regionProfile?: RegionProfile;
+  onSetRegionProfile: (profile?: RegionProfile) => void;
   matchCount: number;
 }) {
   const [adding, setAdding] = useState(false);
@@ -55,7 +60,27 @@ export function Sidebar({
         {search && <div style={{ fontSize: 12, color: "#666", marginTop: 4 }}>{matchCount} match(es)</div>}
       </div>
       <div>
-        <label style={{ fontSize: 12, fontWeight: 600 }}>Gothram filter</label>
+        <label style={{ fontSize: 12, fontWeight: 600 }}>Region profile</label>
+        <select
+          value={regionProfile ?? "pan-india"}
+          onChange={(e) => onSetRegionProfile(e.target.value as RegionProfile)}
+          style={{ width: "100%", padding: 6, marginTop: 4 }}
+          aria-label="Region profile"
+        >
+          <option value="south">South India — gothram</option>
+          <option value="north">North India — gotra + surname</option>
+          <option value="pan-india">Pan-India</option>
+        </select>
+        <div style={{ fontSize: 11, color: "#777", marginTop: 4 }}>
+          {regionProfile === "north"
+            ? "Gotra + surname/clan; mother's-gotra (3/4-gotra) checks apply."
+            : regionProfile === "south"
+              ? "Gothram-led, as in Tamil Nadu practice."
+              : "Gotra everywhere; surname and mother's gotra optional."}
+        </div>
+      </div>
+      <div>
+        <label style={{ fontSize: 12, fontWeight: 600 }}>Gothram / Gotra filter</label>
         <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 4 }}>
           {Object.entries(gotras).map(([id, g]) => (
             <label key={id} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer" }}>
@@ -72,7 +97,7 @@ export function Sidebar({
         )}
         {adding && (
           <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 4 }}>
-            <input type="text" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} style={{ padding: 4, fontSize: 12 }} />
+            <GotraCombobox value={name} onChange={setName} existingNames={Object.values(gotras).map((g) => g.name)} />
             <input
               type="text"
               placeholder="Tamil label (optional)"
